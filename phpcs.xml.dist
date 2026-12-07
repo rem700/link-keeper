@@ -1,0 +1,37 @@
+<?xml version="1.0"?>
+<ruleset name="Link Keeper">
+	<description>WordPress Coding Standards for Link Keeper.</description>
+
+	<file>.</file>
+	<exclude-pattern>/vendor/*</exclude-pattern>
+	<exclude-pattern>/node_modules/*</exclude-pattern>
+	<exclude-pattern>/tests/*</exclude-pattern>
+
+	<arg name="extensions" value="php"/>
+	<arg value="sp"/>
+
+	<config name="testVersion" value="8.0-"/>
+	<config name="minimum_wp_version" value="6.9"/>
+
+	<rule ref="WordPress">
+		<!-- PSR-4 file names (src/Extraction/Indexer.php) instead of class-*.php. -->
+		<exclude name="WordPress.Files.FileName"/>
+	</rule>
+	<rule ref="PHPCompatibilityWP"/>
+
+	<rule ref="WordPress.WP.I18n">
+		<properties>
+			<property name="text_domain" type="array">
+				<element value="link-keeper"/>
+			</property>
+		</properties>
+	</rule>
+	<rule ref="WordPress.NamingConventions.PrefixAllGlobals">
+		<properties>
+			<property name="prefixes" type="array">
+				<element value="lkeeper"/>
+				<element value="LinkKeeper"/>
+			</property>
+		</properties>
+	</rule>
+</ruleset>

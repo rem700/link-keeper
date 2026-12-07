@@ -1,0 +1,116 @@
+<?php
+/**
+ * Where each URL occurs.
+ *
+ * @package LinkKeeper
+ */
+
+namespace LinkKeeper\Repository;
+
+use LinkKeeper\Database\Schema;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Occurrences of links in posts and comments.
+ */
+final class InstanceRepository {
+
+	private const INSERT_CHUNK = 100;
+
+	/**
+	 * Table name.
+	 */
+	private function table(): string {
+		return Schema::table( Schema::INSTANCES );
+	}
+
+	/**
+	 * Replaces all occurrences for one source.
+	 *
+	 * @param string                           $type Source type.
+	 * @param int                              $id   Object ID.
+	 * @param array<int, array<string, mixed>> $rows Rows with link_id, element, attr, raw_url, anchor_text, occurrence.
+	 */
+	public function replace_for_source( string $type, int $id, array $rows ): void {
+		global $wpdb;
+		$this->delete_for_source( $type, $id );
+
+		foreach ( array_chunk( $rows, self::INSERT_CHUNK ) as $chunk ) {
+			$placeholders = array();
+			$values       = array();
+			foreach ( $chunk as $row ) {
+				$placeholders[] = '(%d, %s, %d, %s, %s, %s, %s, %d)';
+				array_push(
+					$values,
+					(int) $row['link_id'],
+					$type,
+					$id,
+					(string) $row['element'],
+					(string) $row['attr'],
+					(string) $row['raw_url'],
+					mb_substr( (string) $row['anchor_text'], 0, 255 ),
+					min( 65535, (int) $row['occurrence'] )
+				);
+			}
+			// phpcs:disable WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- own table, placeholders built above.
+			$wpdb->query(
+				$wpdb->prepare(
+					"INSERT INTO {$this->table()} (link_id, source_type, source_id, element, attr, raw_url, anchor_text, occurrence) VALUES " . implode( ', ', $placeholders ),
+					$values
+				)
+			);
+			// phpcs:enable
+		}
+	}
+
+	/**
+	 * Removes all occurrences for one source.
+	 *
+	 * @param string $type Source type.
+	 * @param int    $id   Object ID.
+	 */
+	public function delete_for_source( string $type, int $id ): void {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table.
+		$wpdb->delete(
+			$this->table(),
+			array(
+				'source_type' => $type,
+				'source_id'   => $id,
+			),
+			array( '%s', '%d' )
+		);
+	}
+
+	/**
+	 * Occurrences for one source joined with their URLs.
+	 *
+	 * @param string $type Source type.
+	 * @param int    $id   Object ID.
+	 * @return array<int, array<string, mixed>>
+	 */
+	public function for_source( string $type, int $id ): array {
+		global $wpdb;
+		$links = Schema::table( Schema::LINKS );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own tables.
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT i.*, l.url, l.is_internal, l.target_post_id FROM {$this->table()} i INNER JOIN {$links} l ON l.id = i.link_id WHERE i.source_type = %s AND i.source_id = %d ORDER BY i.occurrence ASC", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				$type,
+				$id
+			),
+			ARRAY_A
+		);
+		return is_array( $rows ) ? $rows : array();
+	}
+
+	/**
+	 * Total number of occurrences.
+	 */
+	public function count(): int {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own table.
+		return (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$this->table()}" );
+	}
+}

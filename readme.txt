@@ -1,0 +1,30 @@
+=== Link Keeper ===
+Contributors: rem700
+Tags: broken links, link checker, 404, content audit, seo
+Requires at least: 6.9
+Tested up to: 6.9
+Requires PHP: 8.0
+Stable tag: 0.1.0
+License: GPLv2 or later
+License URI: https://www.gnu.org/licenses/gpl-2.0.html
+
+Local broken link checker and content audit. Runs on your own server: no accounts, no cloud scanner, no tracking.
+
+== Description ==
+
+Link Keeper finds broken links, redirects and problem URLs in your posts, pages and custom post types, and audits basic content issues.
+
+* Everything runs on your server, in small background batches.
+* A link is marked broken only after a repeated check.
+* Own database tables with versioned migrations; nothing is left behind when you delete the plugin.
+* Content is never changed without your confirmation.
+
+**Privacy.** Link Keeper sends no data to its authors or any third-party service. To check an external link, your server requests that URL directly, so the linked site sees your server's IP address and the plugin's user agent.
+
+Development version: stage 1 (link extraction). Checking and reports are coming in the next stages.
+
+== Changelog ==
+
+= 0.1.0 =
+* Database tables, migrations, uninstall cleanup.
+* Link extraction from posts, pages, custom post types and (optionally) comments.
