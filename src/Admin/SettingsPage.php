@@ -23,12 +23,12 @@ final class SettingsPage {
 	/**
 	 * Keys edited on this page that are checkboxes.
 	 */
-	private const CHECKBOXES = array( 'scan_comments', 'check_images', 'check_iframes', 'browser_user_agent', 'keep_data_on_uninstall' );
+	private const CHECKBOXES = array( 'scan_comments', 'check_images', 'check_iframes', 'browser_user_agent', 'keep_data_on_uninstall', 'email_digest' );
 
 	/**
 	 * Keys the form may change. Other keys (pause state, internal limits) are kept.
 	 */
-	private const FORM_KEYS = array( 'post_types', 'scan_comments', 'check_images', 'check_iframes', 'exclusions', 'failure_attempts', 'recheck_hours', 'interval_ok_days', 'request_timeout', 'check_batch_size', 'browser_user_agent', 'keep_data_on_uninstall' );
+	private const FORM_KEYS = array( 'post_types', 'scan_comments', 'check_images', 'check_iframes', 'exclusions', 'failure_attempts', 'recheck_hours', 'interval_ok_days', 'request_timeout', 'check_batch_size', 'browser_user_agent', 'keep_data_on_uninstall', 'audit_checks', 'email_digest', 'email_to', 'email_day' );
 
 	/**
 	 * Plugin.
@@ -85,6 +85,9 @@ final class SettingsPage {
 		if ( isset( $input['post_types'] ) ) {
 			$allowed             = array_keys( self::post_types() );
 			$input['post_types'] = array_values( array_intersect( array_map( 'sanitize_key', (array) $input['post_types'] ), $allowed ) );
+		}
+		if ( isset( $input['audit_checks'] ) ) {
+			$input['audit_checks'] = array_values( array_filter( array_map( 'sanitize_key', (array) $input['audit_checks'] ) ) );
 		}
 		if ( isset( $input['exclusions'] ) && is_string( $input['exclusions'] ) ) {
 			$input['exclusions'] = preg_split( '/[\r\n]+/', $input['exclusions'] );
@@ -162,6 +165,39 @@ final class SettingsPage {
 		$this->number_row( 'check_batch_size', __( 'External links per run', 'link-keeper' ), 1, 100, __( 'A run starts every 5 minutes, more often while there is a backlog. Lower it on slow hosting.', 'link-keeper' ), $o );
 		$this->checkbox_row( 'browser_user_agent', __( 'User-Agent', 'link-keeper' ), __( 'Identify as a regular browser for all requests (by default only failed links are retried this way)', 'link-keeper' ), $o );
 		echo '</table>';
+
+		echo '<h2>' . esc_html__( 'Content audit', 'link-keeper' ) . '</h2><table class="form-table" role="presentation">';
+		echo '<tr><th scope="row">' . esc_html__( 'Checks', 'link-keeper' ) . '</th><td><fieldset>';
+		printf( '<input type="hidden" name="%s[audit_checks][]" value="" />', esc_attr( $name ) );
+		foreach ( array( 'alt_missing', 'no_thumbnail', 'no_meta_description', 'orphan' ) as $check ) {
+			printf(
+				'<label><input type="checkbox" name="%1$s[audit_checks][]" value="%2$s"%3$s /> %4$s</label><br />',
+				esc_attr( $name ),
+				esc_attr( $check ),
+				checked( in_array( $check, (array) $o['audit_checks'], true ), true, false ),
+				esc_html( Labels::audit_check( $check ) )
+			);
+		}
+		echo '<p class="description">' . esc_html__( 'Meta descriptions are read from Yoast SEO, Rank Math, SEOPress or All in One SEO when one of them is active.', 'link-keeper' ) . '</p>';
+		echo '</fieldset></td></tr></table>';
+
+		echo '<h2>' . esc_html__( 'Weekly email', 'link-keeper' ) . '</h2><table class="form-table" role="presentation">';
+		$this->checkbox_row( 'email_digest', __( 'Summary', 'link-keeper' ), __( 'Send a weekly summary of broken links and audit issues', 'link-keeper' ), $o );
+		echo '<tr><th scope="row"><label for="lkeeper-email-to">' . esc_html__( 'Send to', 'link-keeper' ) . '</label></th><td>';
+		printf(
+			'<input type="email" class="regular-text" id="lkeeper-email-to" name="%1$s[email_to]" value="%2$s" placeholder="%3$s" />',
+			esc_attr( $name ),
+			esc_attr( (string) $o['email_to'] ),
+			esc_attr( (string) get_option( 'admin_email' ) )
+		);
+		echo '<p class="description">' . esc_html__( 'Empty: the site administrator email. The email is sent by your own site with wp_mail().', 'link-keeper' ) . '</p></td></tr>';
+		echo '<tr><th scope="row"><label for="lkeeper-email-day">' . esc_html__( 'Day of the week', 'link-keeper' ) . '</label></th><td>';
+		printf( '<select id="lkeeper-email-day" name="%s[email_day]">', esc_attr( $name ) );
+		global $wp_locale;
+		for ( $day = 0; $day < 7; $day++ ) {
+			printf( '<option value="%1$d"%2$s>%3$s</option>', (int) $day, selected( (int) $o['email_day'], $day, false ), esc_html( $wp_locale->get_weekday( $day ) ) );
+		}
+		echo '</select></td></tr></table>';
 
 		echo '<h2>' . esc_html__( 'Data', 'link-keeper' ) . '</h2><table class="form-table" role="presentation">';
 		$this->checkbox_row( 'keep_data_on_uninstall', __( 'Uninstall', 'link-keeper' ), __( 'Keep the link data and settings when the plugin is deleted', 'link-keeper' ), $o );

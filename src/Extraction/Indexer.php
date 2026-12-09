@@ -223,6 +223,8 @@ final class Indexer {
 
 		if ( '' !== $previous_hash && hash_equals( $previous_hash, $hash ) ) {
 			$this->sources->mark_parsed( $type, $id, $hash );
+			/** This action is documented below. */
+			do_action( 'lkeeper_source_indexed', $type, $id, $content );
 			return;
 		}
 
@@ -249,6 +251,16 @@ final class Indexer {
 
 		$this->instances->replace_for_source( $type, $id, $rows );
 		$this->sources->mark_parsed( $type, $id, $hash );
+
+		/**
+		 * A post or comment was indexed (also when its content did not change,
+		 * so that checks based on post meta run again).
+		 *
+		 * @param string $type    Source type.
+		 * @param int    $id      Object ID.
+		 * @param string $content Content.
+		 */
+		do_action( 'lkeeper_source_indexed', $type, $id, $content );
 	}
 
 	/**
@@ -260,6 +272,14 @@ final class Indexer {
 	public function remove_source( string $type, int $id ): void {
 		$this->instances->delete_for_source( $type, $id );
 		$this->sources->delete( $type, $id );
+
+		/**
+		 * A post or comment left the scan (deleted, unpublished, type no longer scanned).
+		 *
+		 * @param string $type Source type.
+		 * @param int    $id   Object ID.
+		 */
+		do_action( 'lkeeper_source_removed', $type, $id );
 	}
 
 	/**

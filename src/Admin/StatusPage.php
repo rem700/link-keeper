@@ -24,7 +24,7 @@ final class StatusPage {
 	public const ACTION = 'lkeeper_status';
 	public const NONCE  = 'lkeeper_status';
 
-	private const OPS = array( 'run', 'rescan', 'recheck_all', 'recheck_broken', 'pause', 'resume' );
+	private const OPS = array( 'run', 'rescan', 'recheck_all', 'recheck_broken', 'pause', 'resume', 'digest' );
 
 	/**
 	 * Plugin.
@@ -92,6 +92,12 @@ final class StatusPage {
 				$this->plugin->options->update( array( 'paused' => true ) );
 				$args = array( 'lkeeper_msg' => 'paused' );
 				break;
+			case 'digest':
+				$args = array(
+					'lkeeper_msg' => 'digest',
+					'lkeeper_n'   => $this->plugin->digest->send() ? 1 : 0,
+				);
+				break;
 			case 'resume':
 				$this->plugin->options->update( array( 'paused' => false ) );
 				Scheduler::ensure_scheduled();
@@ -115,6 +121,7 @@ final class StatusPage {
 		$tabs      = ReportQuery::tab_counts( $counts );
 		$dirty     = ( new SourceRepository() )->count_dirty();
 		$due       = $this->plugin->links()->count_due( time() );
+		$host_wait = $this->plugin->links()->count_due_paused_host( time() );
 		$instances = ( new InstanceRepository() )->count();
 		$paused    = (bool) $this->plugin->options->get( 'paused' );
 		$last      = get_option( Scheduler::LAST_OPTION );
@@ -142,7 +149,10 @@ final class StatusPage {
 			);
 		}
 		$this->row( __( 'Posts waiting to be scanned', 'link-keeper' ), number_format_i18n( $dirty ) );
-		$this->row( __( 'Links due for a check now', 'link-keeper' ), number_format_i18n( $due ) );
+		$this->row( __( 'Links due for a check now', 'link-keeper' ), number_format_i18n( $due - $host_wait ) );
+		if ( $host_wait > 0 ) {
+			$this->row( __( 'Links waiting for a paused domain', 'link-keeper' ), number_format_i18n( $host_wait ) . ' — ' . __( 'the site asked to slow down (HTTP 429), they are checked later', 'link-keeper' ) );
+		}
 
 		if ( is_array( $last ) && isset( $last['time'] ) ) {
 			$this->row(
@@ -164,8 +174,8 @@ final class StatusPage {
 				__( 'Next background run', 'link-keeper' ),
 				(int) $next <= time()
 					? __( 'Due now (runs on the next page visit)', 'link-keeper' )
-					/* translators: %s: time difference. */
-					: sprintf( __( 'In %s', 'link-keeper' ), human_time_diff( time(), (int) $next ) )
+					/* translators: 1: time difference, 2: local time. */
+					: sprintf( __( 'Time left: %1$s (at %2$s)', 'link-keeper' ), human_time_diff( time(), (int) $next ), wp_date( (string) get_option( 'time_format' ), (int) $next ) )
 			);
 		}
 		echo '</tbody></table>';
@@ -176,6 +186,10 @@ final class StatusPage {
 		$this->button( 'recheck_broken', __( 'Recheck problem links', 'link-keeper' ), __( 'Broken, timeout, check-manually and suspect links are checked again in the background.', 'link-keeper' ) );
 		$this->button( 'recheck_all', __( 'Recheck all links', 'link-keeper' ), __( 'All links are checked again in the background. On a large site this takes a while.', 'link-keeper' ) );
 		$this->button( 'rescan', __( 'Rescan all content', 'link-keeper' ), __( 'Reads all posts again to find links. Use it after changing what is scanned.', 'link-keeper' ) );
+		if ( $this->plugin->options->get( 'email_digest' ) ) {
+			/* translators: %s: email address. */
+			$this->button( 'digest', __( 'Send the summary email now', 'link-keeper' ), sprintf( __( 'To %s.', 'link-keeper' ), $this->plugin->digest->recipient() ) );
+		}
 		if ( $paused ) {
 			$this->button( 'resume', __( 'Resume scanning', 'link-keeper' ), '' );
 		} else {

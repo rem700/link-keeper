@@ -4,7 +4,7 @@ Tags: broken links, link checker, 404, content audit, seo
 Requires at least: 6.9
 Tested up to: 6.9
 Requires PHP: 8.0
-Stable tag: 0.3.0
+Stable tag: 0.4.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -19,11 +19,21 @@ Link Keeper finds broken links, redirects and problem URLs in your posts, pages 
 * Own database tables with versioned migrations; nothing is left behind when you delete the plugin.
 * Content is never changed without your confirmation.
 
+**Content audit.** Images without alt text, posts without a featured image, orphan posts that no other post links to, and posts without a meta description (read from Yoast SEO, Rank Math, SEOPress or All in One SEO). Issues can be hidden; content is never changed from the audit.
+
+**Weekly email.** Optional plain-text summary, sent by your own site with wp_mail().
+
 **Privacy.** Link Keeper sends no data to its authors or any third-party service. To check an external link, your server requests that URL directly, so the linked site sees your server's IP address and the plugin's user agent.
 
-Development version: stage 3 (link report and fixing links). The content audit comes in the next stage.
+Development version: stage 4 (content audit and weekly email).
 
 == Changelog ==
+
+= 0.4.0 =
+* Content audit: images without alt text (decorative empty-alt images listed separately), posts without a featured image, orphan posts, missing meta descriptions from Yoast SEO, Rank Math, SEOPress or All in One SEO.
+* Audit issues can be hidden and shown again; hidden issues stay hidden after a rescan.
+* Optional weekly email summary with broken links and audit numbers, on the weekday you choose.
+* Status page: links waiting for a rate-limited domain are shown separately; "send the summary now" button.
 
 = 0.3.0 =
 * Link report under the new Link Keeper menu: status tabs with counts, filters by type, internal or external, post type and post, URL search, sorting.

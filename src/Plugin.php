@@ -8,10 +8,12 @@
 namespace LinkKeeper;
 
 use LinkKeeper\Admin\Admin;
+use LinkKeeper\Audit\Auditor;
 use LinkKeeper\Checking\LinkChecker;
 use LinkKeeper\Database\Migrator;
 use LinkKeeper\Extraction\Indexer;
 use LinkKeeper\Fixing\LinkFixer;
+use LinkKeeper\Notifications\WeeklyDigest;
 use LinkKeeper\Queue\Scheduler;
 use LinkKeeper\Repository\LinkRepository;
 use LinkKeeper\Settings\Options;
@@ -59,6 +61,20 @@ final class Plugin {
 	public Scheduler $scheduler;
 
 	/**
+	 * Content auditor.
+	 *
+	 * @var Auditor
+	 */
+	public Auditor $auditor;
+
+	/**
+	 * Weekly email.
+	 *
+	 * @var WeeklyDigest
+	 */
+	public WeeklyDigest $digest;
+
+	/**
 	 * Link repository (lazy).
 	 *
 	 * @var LinkRepository|null
@@ -79,7 +95,9 @@ final class Plugin {
 		$this->options   = new Options();
 		$this->indexer   = new Indexer( $this->options );
 		$this->checker   = new LinkChecker( $this->options );
-		$this->scheduler = new Scheduler( $this->options, $this->indexer, $this->checker );
+		$this->auditor   = new Auditor( $this->options );
+		$this->scheduler = new Scheduler( $this->options, $this->indexer, $this->checker, $this->auditor );
+		$this->digest    = new WeeklyDigest( $this->options );
 	}
 
 	/**
@@ -106,6 +124,8 @@ final class Plugin {
 
 		$this->indexer->register_hooks();
 		$this->scheduler->register_hooks();
+		$this->auditor->register_hooks();
+		$this->digest->register_hooks();
 
 		if ( is_admin() ) {
 			( new Admin( $this ) )->register_hooks();
@@ -143,9 +163,10 @@ final class Plugin {
 		$old = array_merge( Options::defaults(), is_array( $old_value ) ? $old_value : array() );
 		$new = array_merge( Options::defaults(), is_array( $value ) ? $value : array() );
 
-		foreach ( array( 'post_types', 'post_statuses', 'scan_comments' ) as $key ) {
+		foreach ( array( 'post_types', 'post_statuses', 'scan_comments', 'audit_checks' ) as $key ) {
 			if ( $old[ $key ] != $new[ $key ] ) { // phpcs:ignore Universal.Operators.StrictComparisons.LooseNotEqual -- arrays compared by value.
 				$this->indexer->enqueue_all();
+				update_option( Auditor::ORPHANS_DIRTY, 1, false );
 				break;
 			}
 		}
@@ -219,6 +240,7 @@ final class Plugin {
 		}
 		( new Indexer( new Options() ) )->enqueue_all();
 		Scheduler::ensure_scheduled();
+		WeeklyDigest::ensure_scheduled();
 	}
 
 	/**

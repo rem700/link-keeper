@@ -317,7 +317,7 @@ final class ReportTable extends \WP_List_Table {
 			$out .= '<div class="lkeeper-reason">' . esc_html(
 				sprintf(
 					/* translators: %s: time, e.g. "5 hours". */
-					__( 'Next check in %s', 'link-keeper' ),
+					__( 'Time to next check: %s', 'link-keeper' ),
 					human_time_diff( time(), (int) strtotime( $item['next_check_at'] . ' UTC' ) )
 				)
 			) . '</div>';

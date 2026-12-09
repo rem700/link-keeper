@@ -169,6 +169,19 @@ final class LinkRepository {
 	}
 
 	/**
+	 * Due links that wait because their domain is paused (rate limit back-off).
+	 *
+	 * @param int $now Unix time.
+	 */
+	public function count_due_paused_host( int $now ): int {
+		global $wpdb;
+		$hosts = Schema::table( Schema::HOSTS );
+		$time  = gmdate( 'Y-m-d H:i:s', $now );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own tables.
+		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$this->table()} l INNER JOIN {$hosts} h ON h.host = l.host WHERE l.status <> %s AND l.next_check_at <= %s AND h.next_allowed_at > %s", 'ignored', $time, $time ) );
+	}
+
+	/**
 	 * Claims a link for checking (compare-and-swap on claimed_until).
 	 *
 	 * @param int $id    Link ID.

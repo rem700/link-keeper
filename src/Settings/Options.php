@@ -41,6 +41,8 @@ final class Options {
 			'browser_user_agent'     => false,
 			'email_digest'           => false,
 			'email_to'               => '',
+			'email_day'              => 1,
+			'audit_checks'           => array( 'alt_missing', 'no_thumbnail', 'no_meta_description', 'orphan' ),
 			'keep_data_on_uninstall' => false,
 			'paused'                 => false,
 		);

@@ -7,9 +7,11 @@
 
 namespace LinkKeeper\Queue;
 
+use LinkKeeper\Audit\Auditor;
 use LinkKeeper\Checking\LinkChecker;
 use LinkKeeper\Database\Migrator;
 use LinkKeeper\Extraction\Indexer;
+use LinkKeeper\Notifications\WeeklyDigest;
 use LinkKeeper\Repository\LinkRepository;
 use LinkKeeper\Repository\SourceRepository;
 use LinkKeeper\Settings\Options;
@@ -53,16 +55,25 @@ final class Scheduler {
 	private LinkChecker $checker;
 
 	/**
+	 * Content auditor (orphans are recomputed at the end of a tick).
+	 *
+	 * @var Auditor|null
+	 */
+	private ?Auditor $auditor;
+
+	/**
 	 * Constructor.
 	 *
-	 * @param Options     $options Settings.
-	 * @param Indexer     $indexer Indexer.
-	 * @param LinkChecker $checker Link checker.
+	 * @param Options      $options Settings.
+	 * @param Indexer      $indexer Indexer.
+	 * @param LinkChecker  $checker Link checker.
+	 * @param Auditor|null $auditor Content auditor.
 	 */
-	public function __construct( Options $options, Indexer $indexer, LinkChecker $checker ) {
+	public function __construct( Options $options, Indexer $indexer, LinkChecker $checker, ?Auditor $auditor = null ) {
 		$this->options = $options;
 		$this->indexer = $indexer;
 		$this->checker = $checker;
+		$this->auditor = $auditor;
 	}
 
 	/**
@@ -106,6 +117,7 @@ final class Scheduler {
 	public static function unschedule(): void {
 		wp_clear_scheduled_hook( self::HOOK );
 		wp_clear_scheduled_hook( self::HOOK_MORE );
+		WeeklyDigest::unschedule();
 	}
 
 	/**
@@ -146,6 +158,9 @@ final class Scheduler {
 			$checked  = 0;
 			if ( microtime( true ) < $deadline ) {
 				$checked = $this->checker->process_batch( (int) $this->options->get( 'check_batch_size' ), $deadline );
+			}
+			if ( null !== $this->auditor && microtime( true ) < $deadline ) {
+				$this->auditor->maybe_refresh_orphans();
 			}
 		} finally {
 			$lock->release();

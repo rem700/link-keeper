@@ -7,6 +7,8 @@
 
 namespace LinkKeeper\Database;
 
+use LinkKeeper\Audit\Auditor;
+use LinkKeeper\Notifications\WeeklyDigest;
 use LinkKeeper\Queue\Scheduler;
 use LinkKeeper\Settings\Options;
 
@@ -30,6 +32,8 @@ final class Uninstaller {
 			Migrator::LOCK_OPTION,
 			Scheduler::LOCK_OPTION,
 			Scheduler::LAST_OPTION,
+			Auditor::ORPHANS_DIRTY,
+			WeeklyDigest::LAST_OPTION,
 		);
 	}
 
