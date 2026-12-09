@@ -232,17 +232,14 @@ final class Indexer {
 			if ( null === $url ) {
 				continue;
 			}
-			$element = $item['element'];
-			$rows[]  = array(
+			$rows[] = array(
 				'link_id'     => $this->links->find_or_create(
 					$url,
 					$this->normalizer->host( $url ),
 					$this->normalizer->is_internal( $url ),
-					static function ( string $target_url ) use ( $element ): int {
-						return self::resolve_target( $target_url, $element );
-					}
+					array( self::class, 'resolve_target' )
 				),
-				'element'     => $element,
+				'element'     => $item['element'],
 				'attr'        => $item['attr'],
 				'raw_url'     => $item['raw_url'],
 				'anchor_text' => $item['anchor_text'],
@@ -268,14 +265,37 @@ final class Indexer {
 	/**
 	 * Post ID an internal URL points to, 0 when unknown.
 	 *
-	 * @param string $url     Normalized internal URL.
-	 * @param string $element Element the URL came from.
+	 * Uploads are resolved to their attachment whatever element the URL was
+	 * first seen in: a full-size image is usually linked by an <a> around its
+	 * thumbnail before the <img> itself. Sized variants (photo-300x200.jpg) and
+	 * percent-encoded file names are mapped to the original file.
+	 *
+	 * @param string $url Normalized internal URL.
 	 */
-	public static function resolve_target( string $url, string $element ): int {
+	public static function resolve_target( string $url ): int {
 		$post_id = url_to_postid( $url );
-		if ( 0 === $post_id && 'img' === $element ) {
-			$post_id = attachment_url_to_postid( $url );
+		if ( 0 !== $post_id ) {
+			return (int) $post_id;
 		}
-		return (int) $post_id;
+
+		$candidates = array( $url );
+		$decoded    = rawurldecode( $url );
+		if ( $decoded !== $url ) {
+			$candidates[] = $decoded;
+		}
+		foreach ( $candidates as $candidate ) {
+			$original = preg_replace( '/-\d+x\d+(\.[a-z0-9]+)$/i', '$1', $candidate );
+			if ( is_string( $original ) && $original !== $candidate ) {
+				$candidates[] = $original;
+			}
+		}
+
+		foreach ( array_unique( $candidates ) as $candidate ) {
+			$post_id = attachment_url_to_postid( $candidate );
+			if ( $post_id > 0 ) {
+				return (int) $post_id;
+			}
+		}
+		return 0;
 	}
 }

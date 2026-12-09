@@ -71,6 +71,29 @@ final class IndexerTest extends TestCase {
 		$this->assertSame( 'pending', $internal['status'] );
 	}
 
+	public function test_linked_image_and_its_sized_variant_resolve_to_attachment(): void {
+		$attachment = self::factory()->attachment->create_object(
+			array(
+				'file'           => '2015/02/guard-dog.jpg',
+				'post_mime_type' => 'image/jpeg',
+			)
+		);
+		$uploads    = wp_get_upload_dir()['baseurl'];
+		$post_id    = self::factory()->post->create(
+			array(
+				'post_content' => '<a href="' . $uploads . '/2015/02/guard-dog.jpg"><img src="' . $uploads . '/2015/02/guard-dog-195x300.jpg" alt="dog"></a>',
+			)
+		);
+		$this->run_queue();
+
+		$this->assertCount( 2, $this->instances->for_source( 'post', $post_id ) );
+		foreach ( array( '/2015/02/guard-dog.jpg', '/2015/02/guard-dog-195x300.jpg' ) as $file ) {
+			$link = $this->links->find_by_url( $uploads . $file );
+			$this->assertNotNull( $link, $file );
+			$this->assertSame( (string) $attachment, (string) $link['target_post_id'], $file );
+		}
+	}
+
 	public function test_update_replaces_instances_and_removes_unused_urls(): void {
 		$post_id = self::factory()->post->create( array( 'post_content' => '<a href="https://gone.example/">x</a>' ) );
 		$this->run_queue();
