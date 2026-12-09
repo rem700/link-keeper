@@ -1,0 +1,107 @@
+<?php
+/**
+ * HTTP checks with a fake network.
+ *
+ * @package LinkKeeper
+ */
+
+namespace LinkKeeper\Tests\Integration;
+
+use LinkKeeper\Checking\HttpChecker;
+use LinkKeeper\Checking\LinkStatus;
+use LinkKeeper\Extraction\UrlNormalizer;
+use LinkKeeper\Settings\Options;
+use LinkKeeper\Tests\TestCase;
+
+/**
+ * @covers \LinkKeeper\Checking\HttpChecker
+ */
+final class HttpCheckerTest extends TestCase {
+
+	private function checker(): HttpChecker {
+		return new HttpChecker( new Options(), new UrlNormalizer() );
+	}
+
+	public function test_head_success_needs_one_request(): void {
+		$result = $this->checker()->check( 'https://ok.example/' );
+		$this->assertSame( LinkStatus::OK, $result->category );
+		$this->assertSame( array( array( 'HEAD', 'https://ok.example/' ) ), $this->http_log );
+	}
+
+	public function test_head_refused_then_get_succeeds(): void {
+		$this->http_routes['https://nohead.example/'] = function ( $args ) {
+			return self::response( 'HEAD' === $args['method'] ? 405 : 200 );
+		};
+		$result = $this->checker()->check( 'https://nohead.example/' );
+		$this->assertSame( LinkStatus::OK, $result->category );
+		$this->assertSame( array( 'HEAD', 'GET' ), array_column( $this->http_log, 0 ) );
+	}
+
+	public function test_404_is_confirmed_with_get(): void {
+		$this->http_routes['https://gone.example/'] = self::response( 404 );
+		$result = $this->checker()->check( 'https://gone.example/page' );
+		$this->assertSame( LinkStatus::BROKEN, $result->category );
+		$this->assertSame( 'http_404', $result->error_code );
+		$this->assertCount( 2, $this->http_log );
+	}
+
+	public function test_redirect_chain_reports_final_url(): void {
+		$this->http_routes['https://old.example/a'] = self::response( 301, array( 'location' => '/b' ) );
+		$this->http_routes['https://old.example/b'] = self::response( 302, array( 'location' => 'https://new.example/c' ) );
+		$this->http_routes['https://new.example/c'] = self::response( 200 );
+
+		$result = $this->checker()->check( 'https://old.example/a' );
+		$this->assertSame( LinkStatus::REDIRECT, $result->category );
+		$this->assertSame( 'https://new.example/c', $result->final_url );
+		$this->assertSame( 2, $result->hops );
+	}
+
+	public function test_redirect_to_404_is_broken(): void {
+		$this->http_routes['https://moved.example/a'] = self::response( 301, array( 'location' => 'https://moved.example/b' ) );
+		$this->http_routes['https://moved.example/b'] = self::response( 404 );
+		$result = $this->checker()->check( 'https://moved.example/a' );
+		$this->assertSame( LinkStatus::BROKEN, $result->category );
+		$this->assertSame( 'https://moved.example/b', $result->final_url );
+	}
+
+	public function test_redirect_loop_is_broken(): void {
+		$this->http_routes['https://loop.example/a'] = self::response( 302, array( 'location' => '/b' ) );
+		$this->http_routes['https://loop.example/b'] = self::response( 302, array( 'location' => '/a' ) );
+		$result = $this->checker()->check( 'https://loop.example/a' );
+		$this->assertSame( LinkStatus::BROKEN, $result->category );
+		$this->assertSame( 'redirect_loop', $result->error_code );
+	}
+
+	public function test_dns_failure_does_not_retry_with_get(): void {
+		$this->http_routes['https://nope.invalid/'] = new \WP_Error( 'http_request_failed', 'cURL error 6: Could not resolve host: nope.invalid' );
+		$result = $this->checker()->check( 'https://nope.invalid/' );
+		$this->assertSame( LinkStatus::BROKEN, $result->category );
+		$this->assertCount( 1, $this->http_log );
+	}
+
+	public function test_youtube_is_checked_via_oembed(): void {
+		$this->http_routes['https://www.youtube.com/oembed'] = self::response( 404 );
+		$result = $this->checker()->check( 'https://youtu.be/dQw4w9WgXcQ' );
+		$this->assertSame( LinkStatus::BROKEN, $result->category );
+		$this->assertStringStartsWith( 'https://www.youtube.com/oembed?format=json&url=', $this->http_log[0][1] );
+		$this->assertStringContainsString( 'dQw4w9WgXcQ', $this->http_log[0][1] );
+	}
+
+	public function test_external_requests_reject_private_ips_internal_do_not(): void {
+		$captured                         = array();
+		$this->http_routes['https://'] = function ( $args, $url ) use ( &$captured ) {
+			$captured[ $url ] = $args['reject_unsafe_urls'];
+			return self::response( 200 );
+		};
+		$this->checker()->check( 'https://external.example/' );
+		$this->checker()->check( 'https://internal.example/', true );
+		$this->assertTrue( $captured['https://external.example/'] );
+		$this->assertFalse( $captured['https://internal.example/'] );
+	}
+
+	public function test_user_agent_is_honest_by_default(): void {
+		$this->assertStringStartsWith( 'LinkKeeper/', $this->checker()->user_agent() );
+		( new Options() )->update( array( 'browser_user_agent' => true ) );
+		$this->assertStringStartsWith( 'Mozilla/5.0', $this->checker()->user_agent() );
+	}
+}

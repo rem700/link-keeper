@@ -219,7 +219,7 @@ final class Indexer {
 		}
 
 		$base = $provider->base_url( $id );
-		$hash = sha1( $base . "\n" . $content );
+		$hash = sha1( HtmlExtractor::VERSION . "\n" . $base . "\n" . $content );
 
 		if ( '' !== $previous_hash && hash_equals( $previous_hash, $hash ) ) {
 			$this->sources->mark_parsed( $type, $id, $hash );

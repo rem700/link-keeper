@@ -7,8 +7,11 @@
 
 namespace LinkKeeper\Queue;
 
+use LinkKeeper\Checking\LinkChecker;
 use LinkKeeper\Database\Migrator;
 use LinkKeeper\Extraction\Indexer;
+use LinkKeeper\Repository\LinkRepository;
+use LinkKeeper\Repository\SourceRepository;
 use LinkKeeper\Settings\Options;
 
 defined( 'ABSPATH' ) || exit;
@@ -16,13 +19,16 @@ defined( 'ABSPATH' ) || exit;
 /**
  * One tick = one small batch under a lock with a time budget.
  * All progress lives in the database, so an interrupted tick simply resumes next time.
- * Stage 2 adds link checking to the same tick.
+ * A tick first indexes changed content, then checks due links with the time left.
+ * While there is a backlog, one extra tick is scheduled a minute later, so the
+ * first scan does not crawl at 10 links per 5 minutes.
  */
 final class Scheduler {
 
 	public const HOOK        = 'lkeeper_tick';
 	public const SCHEDULE    = 'lkeeper_five_minutes';
 	public const LOCK_OPTION = 'lkeeper_tick_lock';
+	public const HOOK_MORE   = 'lkeeper_tick_more';
 
 	/**
 	 * Settings.
@@ -39,14 +45,23 @@ final class Scheduler {
 	private Indexer $indexer;
 
 	/**
+	 * Link checker.
+	 *
+	 * @var LinkChecker
+	 */
+	private LinkChecker $checker;
+
+	/**
 	 * Constructor.
 	 *
-	 * @param Options $options Settings.
-	 * @param Indexer $indexer Indexer.
+	 * @param Options     $options Settings.
+	 * @param Indexer     $indexer Indexer.
+	 * @param LinkChecker $checker Link checker.
 	 */
-	public function __construct( Options $options, Indexer $indexer ) {
+	public function __construct( Options $options, Indexer $indexer, LinkChecker $checker ) {
 		$this->options = $options;
 		$this->indexer = $indexer;
+		$this->checker = $checker;
 	}
 
 	/**
@@ -55,6 +70,7 @@ final class Scheduler {
 	public function register_hooks(): void {
 		add_filter( 'cron_schedules', array( self::class, 'add_schedule' ) ); // phpcs:ignore WordPress.WP.CronInterval.CronSchedulesInterval -- 5 minutes is intended; work per tick is small.
 		add_action( self::HOOK, array( $this, 'tick' ) );
+		add_action( self::HOOK_MORE, array( $this, 'tick' ) );
 		add_action( 'admin_init', array( self::class, 'ensure_scheduled' ) );
 	}
 
@@ -88,6 +104,7 @@ final class Scheduler {
 	 */
 	public static function unschedule(): void {
 		wp_clear_scheduled_hook( self::HOOK );
+		wp_clear_scheduled_hook( self::HOOK_MORE );
 	}
 
 	/**
@@ -105,7 +122,7 @@ final class Scheduler {
 	/**
 	 * One background run.
 	 *
-	 * @return array{indexed:int}|null Null when another run holds the lock or the schema is not ready.
+	 * @return array{indexed:int, checked:int}|null Null when another run holds the lock or the schema is not ready.
 	 */
 	public function tick(): ?array {
 		if ( Migrator::needs_migration() && ! Migrator::migrate() ) {
@@ -121,9 +138,35 @@ final class Scheduler {
 		try {
 			$deadline = microtime( true ) + $budget;
 			$indexed  = $this->indexer->process_batch( (int) $this->options->get( 'index_batch_size' ), $deadline );
-			return array( 'indexed' => $indexed );
+			$checked  = 0;
+			if ( microtime( true ) < $deadline ) {
+				$checked = $this->checker->process_batch( (int) $this->options->get( 'check_batch_size' ), $deadline );
+			}
 		} finally {
 			$lock->release();
+		}
+
+		$this->schedule_more_if_needed();
+
+		return array(
+			'indexed' => $indexed,
+			'checked' => $checked,
+		);
+	}
+
+	/**
+	 * Whether content or links are waiting.
+	 */
+	public function has_backlog(): bool {
+		return ( new SourceRepository() )->count_dirty() > 0 || ( new LinkRepository() )->count_due( time() ) > 0;
+	}
+
+	/**
+	 * Schedules one extra tick in a minute while there is a backlog.
+	 */
+	private function schedule_more_if_needed(): void {
+		if ( false === wp_next_scheduled( self::HOOK_MORE ) && $this->has_backlog() ) {
+			wp_schedule_single_event( time() + MINUTE_IN_SECONDS, self::HOOK_MORE );
 		}
 	}
 }

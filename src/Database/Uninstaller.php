@@ -40,7 +40,7 @@ final class Uninstaller {
 	public static function uninstall_site(): bool {
 		$settings = get_option( Options::OPTION, array() );
 		if ( is_array( $settings ) && ! empty( $settings['keep_data_on_uninstall'] ) ) {
-			wp_clear_scheduled_hook( Scheduler::HOOK );
+			Scheduler::unschedule();
 			return false;
 		}
 
@@ -52,7 +52,7 @@ final class Uninstaller {
 		foreach ( self::option_names() as $option ) {
 			delete_option( $option );
 		}
-		wp_clear_scheduled_hook( Scheduler::HOOK );
+		Scheduler::unschedule();
 		return true;
 	}
 

@@ -18,6 +18,21 @@ use LinkKeeper\Settings\Options;
 abstract class TestCase extends \WP_UnitTestCase {
 
 	/**
+	 * Fake HTTP answers: URL prefix => response array, WP_Error, or callable( $args, $url ).
+	 * Unknown URLs get 200. No test ever touches the network.
+	 *
+	 * @var array<string, mixed>
+	 */
+	protected array $http_routes = array();
+
+	/**
+	 * Requests made: list of [method, url].
+	 *
+	 * @var array<int, array{0:string, 1:string}>
+	 */
+	protected array $http_log = array();
+
+	/**
 	 * Resets settings before each test.
 	 */
 	public function set_up(): void {
@@ -25,6 +40,50 @@ abstract class TestCase extends \WP_UnitTestCase {
 		$this->clear_locks();
 		delete_option( Options::OPTION );
 		Options::install();
+		( new Options() )->update( array( 'request_pause' => 0 ) );
+
+		$this->http_routes = array();
+		$this->http_log    = array();
+		add_filter( 'pre_http_request', array( $this, 'fake_http' ), 10, 3 );
+	}
+
+	/**
+	 * Answers HTTP requests from $http_routes.
+	 *
+	 * @param mixed  $pre  Short-circuit value.
+	 * @param array  $args Request arguments.
+	 * @param string $url  URL.
+	 * @return array|\WP_Error
+	 */
+	public function fake_http( $pre, $args, $url ) {
+		$this->http_log[] = array( (string) $args['method'], (string) $url );
+		$match            = null;
+		foreach ( $this->http_routes as $prefix => $answer ) {
+			if ( 0 === strpos( $url, $prefix ) && ( null === $match || strlen( $prefix ) > strlen( $match ) ) ) {
+				$match = $prefix;
+			}
+		}
+		$answer = null === $match ? self::response( 200 ) : $this->http_routes[ $match ];
+		return is_callable( $answer ) ? $answer( $args, $url ) : $answer;
+	}
+
+	/**
+	 * Builds a fake HTTP response.
+	 *
+	 * @param int                   $code    Status.
+	 * @param array<string, string> $headers Headers.
+	 */
+	protected static function response( int $code, array $headers = array() ): array {
+		return array(
+			'headers'  => $headers,
+			'body'     => '',
+			'response' => array(
+				'code'    => $code,
+				'message' => '',
+			),
+			'cookies'  => array(),
+			'filename' => null,
+		);
 	}
 
 	/**
@@ -65,13 +124,13 @@ abstract class TestCase extends \WP_UnitTestCase {
 	}
 
 	/**
-	 * Runs background ticks until nothing is left to index.
+	 * Runs background ticks until nothing is left to index or check now.
 	 */
 	protected function run_queue(): void {
 		$guard = 0;
 		do {
 			$result = Plugin::instance()->scheduler->tick();
 			++$guard;
-		} while ( is_array( $result ) && $result['indexed'] > 0 && $guard < 50 );
+		} while ( is_array( $result ) && ( $result['indexed'] > 0 || $result['checked'] > 0 ) && $guard < 50 );
 	}
 }

@@ -75,4 +75,18 @@ final class HtmlExtractorTest extends TestCase {
 			HtmlExtractor::parse_srcset( 'data:image/png;base64,AAA,BBB 1x, b.jpg 2x' )
 		);
 	}
+
+	public function test_bare_urls_on_their_own_line_are_embeds(): void {
+		$html  = "<p>Intro text https://not-alone.example/x here.</p>\n\nhttps://www.youtube.com/watch?v=dQw4w9WgXcQ\n\n"
+			. '<!-- wp:embed {"url":"https://youtu.be/abcdefghijk"} --><figure class="wp-block-embed"><div class="wp-block-embed__wrapper">' . "\nhttps://youtu.be/abcdefghijk\n" . '</div></figure><!-- /wp:embed -->'
+			. '<p><a href="https://linked.example/">https://linked.example/</a></p>';
+		$items = ( new HtmlExtractor() )->extract( $html );
+
+		$this->assertSame(
+			array( 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', 'https://youtu.be/abcdefghijk', 'https://linked.example/' ),
+			array_column( $items, 'raw_url' )
+		);
+		$this->assertSame( array( 'embed', 'embed', 'a' ), array_column( $items, 'element' ) );
+	}
+
 }

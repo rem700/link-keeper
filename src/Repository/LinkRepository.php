@@ -115,4 +115,129 @@ final class LinkRepository {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own table.
 		return (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$this->table()}" );
 	}
+
+	/**
+	 * Links due for a check, oldest due first. Ignored links are never returned.
+	 * Only links that occur in at least one of the given elements are returned,
+	 * so disabling image checks in settings simply skips image-only URLs.
+	 *
+	 * @param int      $now      Unix time.
+	 * @param int      $limit    Max rows.
+	 * @param string[] $elements Allowed element names (a, img, iframe, embed).
+	 * @return array<int, array<string, mixed>>
+	 */
+	public function due( int $now, int $limit, array $elements ): array {
+		global $wpdb;
+		if ( array() === $elements ) {
+			return array();
+		}
+		$time         = gmdate( 'Y-m-d H:i:s', $now );
+		$instances    = Schema::table( Schema::INSTANCES );
+		$placeholders = implode( ', ', array_fill( 0, count( $elements ), '%s' ) );
+
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- own tables, placeholders built above.
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT l.id, l.url, l.host, l.is_internal, l.status, l.fail_count, l.first_failed_at, l.check_count
+				FROM {$this->table()} l
+				WHERE l.status <> %s
+				AND l.next_check_at <= %s
+				AND ( l.claimed_until IS NULL OR l.claimed_until < %s )
+				AND EXISTS ( SELECT 1 FROM {$instances} i WHERE i.link_id = l.id AND i.element IN ({$placeholders}) )
+				ORDER BY l.next_check_at ASC, l.id ASC
+				LIMIT %d",
+				array_merge( array( 'ignored', $time, $time ), $elements, array( $limit ) )
+			),
+			ARRAY_A
+		);
+		// phpcs:enable
+		return is_array( $rows ) ? $rows : array();
+	}
+
+	/**
+	 * Number of links due for a check.
+	 *
+	 * @param int $now Unix time.
+	 */
+	public function count_due( int $now ): int {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own table.
+		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$this->table()} WHERE status <> %s AND next_check_at <= %s", 'ignored', gmdate( 'Y-m-d H:i:s', $now ) ) );
+	}
+
+	/**
+	 * Claims a link for checking (compare-and-swap on claimed_until).
+	 *
+	 * @param int $id    Link ID.
+	 * @param int $now   Unix time.
+	 * @param int $until Unix time the claim expires.
+	 * @return bool True when this caller got the link.
+	 */
+	public function claim( int $id, int $now, int $until ): bool {
+		global $wpdb;
+		$time = gmdate( 'Y-m-d H:i:s', $now );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table, atomic claim.
+		$updated = $wpdb->query(
+			$wpdb->prepare(
+				"UPDATE {$this->table()} SET claimed_until = %s WHERE id = %d AND ( claimed_until IS NULL OR claimed_until < %s )", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				gmdate( 'Y-m-d H:i:s', $until ),
+				$id,
+				$time
+			)
+		);
+		return 1 === (int) $updated;
+	}
+
+	/**
+	 * Releases a claim without changing anything else.
+	 *
+	 * @param int $id Link ID.
+	 */
+	public function release( int $id ): void {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own table.
+		$wpdb->query( $wpdb->prepare( "UPDATE {$this->table()} SET claimed_until = NULL WHERE id = %d", $id ) );
+	}
+
+	/**
+	 * Updates columns of a link.
+	 *
+	 * @param int                  $id     Link ID.
+	 * @param array<string, mixed> $fields Column => value (null allowed).
+	 */
+	public function update( int $id, array $fields ): void {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table.
+		$wpdb->update( $this->table(), $fields, array( 'id' => $id ) );
+	}
+
+	/**
+	 * Full row by ID.
+	 *
+	 * @param int $id Link ID.
+	 * @return array<string, mixed>|null
+	 */
+	public function find( int $id ): ?array {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own table.
+		$row = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$this->table()} WHERE id = %d", $id ), ARRAY_A );
+		return is_array( $row ) ? $row : null;
+	}
+
+	/**
+	 * Number of links per status.
+	 *
+	 * @return array<string, int>
+	 */
+	public function count_by_status(): array {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own table.
+		$rows   = $wpdb->get_results( "SELECT status, COUNT(*) AS n FROM {$this->table()} GROUP BY status", ARRAY_A );
+		$counts = array();
+		foreach ( (array) $rows as $row ) {
+			$counts[ (string) $row['status'] ] = (int) $row['n'];
+		}
+		return $counts;
+	}
+
 }

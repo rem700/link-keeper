@@ -7,6 +7,7 @@
 
 namespace LinkKeeper;
 
+use LinkKeeper\Checking\LinkChecker;
 use LinkKeeper\Database\Migrator;
 use LinkKeeper\Extraction\Indexer;
 use LinkKeeper\Queue\Scheduler;
@@ -41,6 +42,13 @@ final class Plugin {
 	public Indexer $indexer;
 
 	/**
+	 * Link checker.
+	 *
+	 * @var LinkChecker
+	 */
+	public LinkChecker $checker;
+
+	/**
 	 * Scheduler.
 	 *
 	 * @var Scheduler
@@ -53,7 +61,8 @@ final class Plugin {
 	private function __construct() {
 		$this->options   = new Options();
 		$this->indexer   = new Indexer( $this->options );
-		$this->scheduler = new Scheduler( $this->options, $this->indexer );
+		$this->checker   = new LinkChecker( $this->options );
+		$this->scheduler = new Scheduler( $this->options, $this->indexer, $this->checker );
 	}
 
 	/**

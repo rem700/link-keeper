@@ -11,6 +11,8 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * Uses the core HTML API (WP_HTML_Tag_Processor) instead of regular expressions.
+ * Also finds oEmbed URLs: a bare URL alone on a line, in classic content or
+ * inside an embed block wrapper.
  * Works the same for classic content and block markup: block delimiters are HTML
  * comments and are skipped, as are commented-out links and text inside script/style.
  */
@@ -26,6 +28,17 @@ final class HtmlExtractor {
 	);
 
 	private const MAX_ANCHOR = 255;
+
+	/**
+	 * Bump when extraction rules change: content hashes include it, so every
+	 * post is parsed again (see migration M002).
+	 */
+	public const VERSION = 2;
+
+	/**
+	 * A URL alone on its line: WordPress turns it into an oEmbed (YouTube etc.).
+	 */
+	private const BARE_URL = '~^[ \t]*(https?://[^\s<>"]+)[ \t]*$~im';
 
 	/**
 	 * Extracts URL occurrences.
@@ -50,6 +63,16 @@ final class HtmlExtractor {
 			if ( '#text' === $type ) {
 				if ( null !== $open_link ) {
 					$text .= $processor->get_modifiable_text();
+				} elseif ( preg_match_all( self::BARE_URL, $processor->get_modifiable_text(), $matches ) ) {
+					foreach ( $matches[1] as $url ) {
+						$items[] = array(
+							'element'     => 'embed',
+							'attr'        => 'text',
+							'raw_url'     => $url,
+							'anchor_text' => '',
+							'occurrence'  => count( $items ),
+						);
+					}
 				}
 				continue;
 			}
