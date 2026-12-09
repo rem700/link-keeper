@@ -139,4 +139,17 @@ final class HttpCheckerTest extends TestCase {
 		$this->assertSame( LinkStatus::TIMEOUT, $full->category, 'With the full timeout available, a timeout is real.' );
 	}
 
+	public function test_full_head_timeout_is_final_when_no_time_is_left_for_get(): void {
+		( new Options() )->update( array( 'request_timeout' => 2 ) );
+		$this->http_routes['https://hang.example/'] = function ( $args ) {
+			if ( 'HEAD' === $args['method'] ) {
+				usleep( 2100000 ); // The full timeout passes.
+			}
+			return new \WP_Error( 'http_request_failed', 'cURL error 28: Operation timed out' );
+		};
+
+		$result = $this->checker()->check( 'https://hang.example/', false, false, microtime( true ) + 3.5 );
+		$this->assertSame( LinkStatus::TIMEOUT, $result->category, 'Not deferred again and again.' );
+	}
+
 }

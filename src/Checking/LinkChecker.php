@@ -263,8 +263,15 @@ final class LinkChecker {
 		}
 
 		if ( self::is_deferred( $result ) ) {
-			// Out of time: leave the link untouched for the next batch.
-			$this->links->release( $id );
+			// Out of time: leave the result untouched for the next batch, but move the
+			// link to the back of the queue so one slow link cannot stall the others.
+			$this->links->update(
+				$id,
+				array(
+					'next_check_at' => StateMachine::time( time() ),
+					'claimed_until' => null,
+				)
+			);
 			$this->stopped = true;
 			return false;
 		}

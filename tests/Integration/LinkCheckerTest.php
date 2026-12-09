@@ -272,4 +272,20 @@ final class LinkCheckerTest extends TestCase {
 		$this->assertNull( $row['claimed_until'] );
 	}
 
+	public function test_deferred_link_goes_behind_other_due_links(): void {
+		self::factory()->post->create( array( 'post_content' => '<a href="https://slow.example/">s</a> <a href="https://fast.example/">f</a>' ) );
+		Plugin::instance()->indexer->process_batch( 10, microtime( true ) + 5 );
+		$slow = (int) $this->links->find_by_url( 'https://slow.example/' )['id'];
+		$fast = (int) $this->links->find_by_url( 'https://fast.example/' )['id'];
+		$this->links->update( $slow, array( 'next_check_at' => StateMachine::time( time() - 3600 ) ) );
+		$this->links->update( $fast, array( 'next_check_at' => StateMachine::time( time() - 60 ) ) );
+		$this->http_routes['https://slow.example/'] = new \WP_Error( 'http_request_failed', 'cURL error 28: Operation timed out' );
+
+		Plugin::instance()->checker->process_batch( 10, microtime( true ) + 4 ); // Slow one is first and gets deferred.
+		$this->http_log = array();
+		Plugin::instance()->checker->process_batch( 1, microtime( true ) + 60 );
+
+		$this->assertSame( 'https://fast.example/', $this->http_log[0][1] ?? null, 'The fast link is not starved by the slow one.' );
+	}
+
 }

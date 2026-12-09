@@ -87,7 +87,12 @@ final class HttpChecker {
 		while ( true ) {
 			$response = $this->timed_request( $current, 'HEAD', $internal, $browser, $deadline );
 			if ( null !== $response && $this->should_retry_with_get( $response ) ) {
-				$response = $this->timed_request( $current, 'GET', $internal, $browser, $deadline );
+				$get = $this->timed_request( $current, 'GET', $internal, $browser, $deadline );
+				// HEAD already waited the full timeout: if GET cannot run or is cut short,
+				// that timeout is the answer. Deferring here would retry the same slow link
+				// at the head of every batch and never reach a verdict.
+				$head_timed_out = is_wp_error( $response ) && 'timeout' === Classifier::error_code( $response );
+				$response       = ( null === $get && $head_timed_out ) ? $response : $get;
 			}
 			if ( null === $response ) {
 				return self::deferred();
