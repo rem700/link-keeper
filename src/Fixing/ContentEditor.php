@@ -127,7 +127,7 @@ final class ContentEditor {
 						$processor->set_attribute( 'srcset', $updated );
 					}
 				} elseif ( $this->matches( $value, $base, $target ) ) {
-					$processor->set_attribute( $attr, $new_url );
+					$processor->set_attribute( $attr, self::keep_fragment( $value, $new_url ) );
 					$raws[] = $value;
 					++$changed;
 				}
@@ -146,7 +146,7 @@ final class ContentEditor {
 				}
 				++$changed;
 				$raws[] = $decoded;
-				return $m[1] . $new_url . $m[3];
+				return $m[1] . self::keep_fragment( $decoded, $new_url ) . $m[3];
 			},
 			$out
 		);
@@ -278,6 +278,24 @@ final class ContentEditor {
 	}
 
 	/**
+	 * The new URL, carrying over the #anchor of the old one.
+	 *
+	 * Links are tracked without their anchor, so one link row covers
+	 * page#part-1 and page#part-2. The anchor belongs to each spot in the
+	 * text and is kept unless the new URL brings its own.
+	 *
+	 * @param string $old     URL as written in the content.
+	 * @param string $new_url New URL.
+	 */
+	public static function keep_fragment( string $old, string $new_url ): string {
+		$hash = strpos( $old, '#' );
+		if ( false === $hash || strlen( $old ) - 1 === $hash || false !== strpos( $new_url, '#' ) ) {
+			return $new_url;
+		}
+		return $new_url . substr( $old, $hash );
+	}
+
+	/**
 	 * Replaces one whole candidate inside a srcset value.
 	 *
 	 * @param string $srcset    Attribute value.
@@ -305,13 +323,12 @@ final class ContentEditor {
 		if ( false === strpos( $html, '<!-- wp:' ) ) {
 			return $html;
 		}
-		$new_json = self::json_string( $new_url );
-
 		return (string) preg_replace_callback(
 			'~<!--\s+wp:[a-z][a-z0-9_/-]*\s+(\{.*?\})\s+/?-->~s',
-			static function ( array $m ) use ( $olds, $new_json ): string {
+			static function ( array $m ) use ( $olds, $new_url ): string {
 				$json = $m[1];
 				foreach ( $olds as $old ) {
+					$new_json = self::json_string( self::keep_fragment( $old, $new_url ) );
 					foreach ( array( self::json_string( $old ), (string) wp_json_encode( $old ) ) as $encoded ) {
 						$json = str_replace( $encoded, $new_json, $json );
 					}

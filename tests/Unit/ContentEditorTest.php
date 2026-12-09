@@ -73,6 +73,24 @@ final class ContentEditorTest extends TestCase {
 		$this->assertSame( 4, $result['changed'], 'Bare URL, href, src and srcset; the block JSON copy is not counted.' );
 	}
 
+	public function test_replace_keeps_the_anchor_of_each_spot(): void {
+		$html = '<!-- wp:paragraph {"meta":"https://old.example/a#two"} --><p><a href="https://old.example/a#one">1</a> <a href="https://old.example/a#two">2</a> <a href="https://old.example/a">3</a></p><!-- /wp:paragraph -->';
+
+		$result = $this->editor->transform( $html, self::BASE, self::OLD, ContentEditor::REPLACE, 'https://new.example/b' );
+
+		$this->assertStringContainsString( 'href="https://new.example/b#one"', $result['html'] );
+		$this->assertStringContainsString( 'href="https://new.example/b#two"', $result['html'] );
+		$this->assertStringContainsString( 'href="https://new.example/b">3', $result['html'] );
+		$this->assertStringContainsString( '"meta":"https://new.example/b#two"', $result['html'], 'Block attributes keep the anchor too.' );
+		$this->assertSame( 3, $result['changed'] );
+	}
+
+	public function test_replace_uses_the_anchor_of_the_new_url_when_given(): void {
+		$html   = '<a href="https://old.example/a#one">1</a>';
+		$result = $this->editor->transform( $html, self::BASE, self::OLD, ContentEditor::REPLACE, 'https://new.example/b#top' );
+		$this->assertSame( '<a href="https://new.example/b#top">1</a>', $result['html'] );
+	}
+
 	public function test_replace_leaves_other_links_and_text_alone(): void {
 		$html   = '<p>https://old.example/a is mentioned in text. <a href="https://old.example/ab">other</a></p>';
 		$result = $this->editor->transform( $html, self::BASE, self::OLD, ContentEditor::REPLACE, 'https://new.example/' );
