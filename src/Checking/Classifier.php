@@ -130,7 +130,10 @@ final class Classifier {
 			}
 		}
 
-		if ( 'http_request_not_executed' === $error->get_error_code() || false !== stripos( $message, 'valid URL' ) ) {
+		// WordPress translates this message: on a Russian or Ukrainian site it is not "valid URL".
+		// phpcs:ignore WordPress.WP.I18n.MissingArgDomain -- core's own string, matched in its translated form.
+		$invalid_url = __( 'A valid URL was not provided.' );
+		if ( 'http_request_not_executed' === $error->get_error_code() || false !== stripos( $message, 'valid URL' ) || $message === $invalid_url ) {
 			return 'blocked'; // wp_safe_remote_*: private or reserved IP.
 		}
 		if ( false !== stripos( $message, 'timed out' ) ) {
