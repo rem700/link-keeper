@@ -71,8 +71,8 @@ final class HttpChecker {
 	/**
 	 * Checks a URL.
 	 *
-	 * @param string $url      Normalized URL.
-	 * @param bool   $internal Own site: private IPs are allowed (local copies, intranets).
+	 * @param string     $url      Normalized URL.
+	 * @param bool       $internal Own site: private IPs are allowed (local copies, intranets).
 	 * @param bool       $browser  Send a browser User-Agent regardless of settings.
 	 * @param float|null $deadline microtime(true) the whole check must finish by. Each request's
 	 *                             timeout is capped by the time left; when too little is left,
