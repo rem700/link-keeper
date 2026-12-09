@@ -117,6 +117,18 @@ final class LinkCheckerTest extends TestCase {
 		unlink( $uploads['basedir'] . '/lk-test/here.jpg' ); // phpcs:ignore
 	}
 
+	public function test_upload_with_double_dot_in_name_is_checked_locally(): void {
+		$uploads = wp_get_upload_dir();
+		wp_mkdir_p( $uploads['basedir'] . '/lk-test' );
+		file_put_contents( $uploads['basedir'] . '/lk-test/photo..jpg', 'x' ); // phpcs:ignore
+
+		$this->publish( '<img src="' . $uploads['baseurl'] . '/lk-test/photo..jpg"><img src="' . $uploads['baseurl'] . '/lk-test/../wp-config.php">' );
+
+		$this->assertSame( LinkStatus::OK, $this->status( $uploads['baseurl'] . '/lk-test/photo..jpg' ) );
+		$this->assertSame( array(), array_filter( array_column( $this->http_log, 1 ), static fn( $u ) => false !== strpos( $u, 'photo' ) ), 'Resolved from disk, no HTTP.' );
+		unlink( $uploads['basedir'] . '/lk-test/photo..jpg' ); // phpcs:ignore
+	}
+
 	public function test_ignored_links_are_never_requested(): void {
 		$this->publish( '<a href="https://ignore.example/">x</a>' );
 		$id = (int) $this->links->find_by_url( 'https://ignore.example/' )['id'];

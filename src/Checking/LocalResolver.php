@@ -72,7 +72,8 @@ final class LocalResolver {
 		}
 
 		$relative = rawurldecode( substr( $path, strlen( $base ) ) );
-		if ( '' === $relative || false !== strpos( $relative, '..' ) ) {
+		// Reject path traversal, but not file names such as "photo..jpg".
+		if ( '' === $relative || in_array( '..', preg_split( '~[/\x5C]~', $relative ), true ) ) {
 			return null;
 		}
 
