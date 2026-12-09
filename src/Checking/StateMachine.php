@@ -14,6 +14,7 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Pure logic, no database access.
  *
+ * Transitions:
  *   success                    -> ok | redirect, failures reset, next check in N days
  *   failure, fails < attempts  -> suspect, repeat after N hours (or Retry-After)
  *   failure, fails >= attempts -> broken | timeout | manual, next check in N days

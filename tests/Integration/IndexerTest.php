@@ -68,7 +68,8 @@ final class IndexerTest extends TestCase {
 		$this->assertNotNull( $internal );
 		$this->assertSame( '1', (string) $internal['is_internal'] );
 		$this->assertSame( (string) $target, (string) $internal['target_post_id'] );
-		$this->assertSame( 'pending', $internal['status'] );
+		// Since stage 2 the same tick also checks links; internal ones are resolved locally.
+		$this->assertSame( \LinkKeeper\Checking\LinkStatus::OK, $internal['status'] );
 	}
 
 	public function test_linked_image_and_its_sized_variant_resolve_to_attachment(): void {

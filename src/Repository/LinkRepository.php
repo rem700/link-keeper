@@ -135,7 +135,7 @@ final class LinkRepository {
 		$instances    = Schema::table( Schema::INSTANCES );
 		$placeholders = implode( ', ', array_fill( 0, count( $elements ), '%s' ) );
 
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- own tables, placeholders built above.
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- own tables, placeholders built above.
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
 				"SELECT l.id, l.url, l.host, l.is_internal, l.status, l.fail_count, l.first_failed_at, l.check_count
@@ -239,5 +239,4 @@ final class LinkRepository {
 		}
 		return $counts;
 	}
-
 }

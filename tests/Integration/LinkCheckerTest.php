@@ -54,7 +54,7 @@ final class LinkCheckerTest extends TestCase {
 	private function time_passes(): void {
 		global $wpdb;
 		$wpdb->query( $wpdb->prepare( 'UPDATE ' . Schema::table( Schema::LINKS ) . ' SET next_check_at = %s', StateMachine::time( time() - 1 ) ) ); // phpcs:ignore
-		$wpdb->query( 'TRUNCATE TABLE ' . Schema::table( Schema::HOSTS ) ); // phpcs:ignore
+		$wpdb->query( 'DELETE FROM ' . Schema::table( Schema::HOSTS ) ); // phpcs:ignore
 	}
 
 	public function test_broken_only_after_repeat_check(): void {
