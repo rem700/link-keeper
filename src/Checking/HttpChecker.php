@@ -21,6 +21,11 @@ final class HttpChecker {
 	public const MAX_HOPS = 5;
 
 	/**
+	 * A request is not started with less time than this left before the deadline.
+	 */
+	public const MIN_REQUEST_SECONDS = 2;
+
+	/**
 	 * Codes after which a HEAD answer is not trusted and GET is tried.
 	 */
 	private const RETRY_WITH_GET = array( 400, 403, 404, 405, 406, 409, 500, 501, 502, 503 );
@@ -68,18 +73,24 @@ final class HttpChecker {
 	 *
 	 * @param string $url      Normalized URL.
 	 * @param bool   $internal Own site: private IPs are allowed (local copies, intranets).
-	 * @param bool   $browser  Send a browser User-Agent regardless of settings.
+	 * @param bool       $browser  Send a browser User-Agent regardless of settings.
+	 * @param float|null $deadline microtime(true) the whole check must finish by. Each request's
+	 *                             timeout is capped by the time left; when too little is left,
+	 *                             the check is deferred instead of failing the link.
 	 */
-	public function check( string $url, bool $internal = false, bool $browser = false ): CheckResult {
+	public function check( string $url, bool $internal = false, bool $browser = false, ?float $deadline = null ): CheckResult {
 		$start   = microtime( true );
 		$current = self::check_target( $url );
 		$seen    = array( $current => true );
 		$hops    = 0;
 
 		while ( true ) {
-			$response = $this->request( $current, 'HEAD', $internal, $browser );
-			if ( $this->should_retry_with_get( $response ) ) {
-				$response = $this->request( $current, 'GET', $internal, $browser );
+			$response = $this->timed_request( $current, 'HEAD', $internal, $browser, $deadline );
+			if ( null !== $response && $this->should_retry_with_get( $response ) ) {
+				$response = $this->timed_request( $current, 'GET', $internal, $browser, $deadline );
+			}
+			if ( null === $response ) {
+				return self::deferred();
 			}
 
 			$ms = (int) round( ( microtime( true ) - $start ) * 1000 );
@@ -128,18 +139,62 @@ final class HttpChecker {
 	}
 
 	/**
+	 * Result meaning "not checked, try again in a later batch".
+	 */
+	public static function deferred(): CheckResult {
+		return new CheckResult( LinkStatus::PENDING, null, 'deferred' );
+	}
+
+	/**
+	 * Configured timeout in seconds.
+	 */
+	public function configured_timeout(): int {
+		return max( 1, (int) $this->options->get( 'request_timeout' ) );
+	}
+
+	/**
+	 * Sends a request with its timeout capped by the deadline.
+	 *
+	 * @param string     $url      URL.
+	 * @param string     $method   HEAD or GET.
+	 * @param bool       $internal Allow private IPs.
+	 * @param bool       $browser  Browser User-Agent.
+	 * @param float|null $deadline Deadline or null.
+	 * @return array|\WP_Error|null Null when there is no time left, or when a capped
+	 *                              request timed out (the link may be fine, only our time ran out).
+	 */
+	private function timed_request( string $url, string $method, bool $internal, bool $browser, ?float $deadline ) {
+		$timeout = $this->configured_timeout();
+		if ( null !== $deadline ) {
+			$left = (int) floor( $deadline - microtime( true ) );
+			if ( $left < self::MIN_REQUEST_SECONDS ) {
+				return null;
+			}
+			$timeout = min( $timeout, $left );
+		}
+
+		$response = $this->request( $url, $method, $internal, $browser, $timeout );
+
+		if ( $timeout < $this->configured_timeout() && is_wp_error( $response ) && 'timeout' === Classifier::error_code( $response ) ) {
+			return null;
+		}
+		return $response;
+	}
+
+	/**
 	 * Sends one request.
 	 *
 	 * @param string $url      URL.
 	 * @param string $method   HEAD or GET.
 	 * @param bool   $internal Allow private IPs.
 	 * @param bool   $browser  Browser User-Agent.
+	 * @param int    $timeout  Seconds.
 	 * @return array|\WP_Error
 	 */
-	private function request( string $url, string $method, bool $internal, bool $browser = false ) {
+	private function request( string $url, string $method, bool $internal, bool $browser, int $timeout ) {
 		$args = array(
 			'method'             => $method,
-			'timeout'            => (int) $this->options->get( 'request_timeout' ),
+			'timeout'            => $timeout,
 			'redirection'        => 0,
 			'user-agent'         => $browser ? self::BROWSER_UA : $this->user_agent(),
 			'headers'            => array(

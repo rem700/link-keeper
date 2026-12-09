@@ -258,4 +258,18 @@ final class LinkCheckerTest extends TestCase {
 		wp_clear_scheduled_hook( Scheduler::HOOK_MORE );
 	}
 
+
+	public function test_link_deferred_for_lack_of_time_is_left_untouched(): void {
+		self::factory()->post->create( array( 'post_content' => '<a href="https://slow.example/">s</a>' ) );
+		Plugin::instance()->indexer->process_batch( 10, microtime( true ) + 5 );
+		$this->http_routes['https://slow.example/'] = new \WP_Error( 'http_request_failed', 'cURL error 28: Operation timed out' );
+
+		Plugin::instance()->checker->process_batch( 10, microtime( true ) + 4 );
+
+		$row = $this->links->find_by_url( 'https://slow.example/' );
+		$this->assertSame( LinkStatus::PENDING, $row['status'] );
+		$this->assertSame( '0', (string) $row['check_count'] );
+		$this->assertNull( $row['claimed_until'] );
+	}
+
 }

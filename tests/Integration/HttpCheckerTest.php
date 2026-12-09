@@ -111,4 +111,32 @@ final class HttpCheckerTest extends TestCase {
 		$this->assertStringStartsWith( 'Mozilla/5.0', $this->http_ua[0] );
 	}
 
+
+	public function test_request_timeout_is_capped_by_deadline(): void {
+		$timeouts                      = array();
+		$this->http_routes['https://'] = function ( $args ) use ( &$timeouts ) {
+			$timeouts[] = $args['timeout'];
+			return self::response( 200 );
+		};
+		$this->checker()->check( 'https://slow.example/', false, false, microtime( true ) + 5.5 );
+		$this->checker()->check( 'https://slow.example/' );
+		$this->assertSame( array( 5, 10 ), $timeouts );
+	}
+
+	public function test_no_time_left_defers_without_request(): void {
+		$result = $this->checker()->check( 'https://late.example/', false, false, microtime( true ) + 1 );
+		$this->assertSame( 'deferred', $result->error_code );
+		$this->assertSame( array(), $this->http_log );
+	}
+
+	public function test_timeout_of_capped_request_defers_instead_of_failing(): void {
+		$this->http_routes['https://slow.example/'] = new \WP_Error( 'http_request_failed', 'cURL error 28: Operation timed out' );
+
+		$capped = $this->checker()->check( 'https://slow.example/', false, false, microtime( true ) + 5 );
+		$this->assertSame( 'deferred', $capped->error_code );
+
+		$full = $this->checker()->check( 'https://slow.example/', false, false, microtime( true ) + 60 );
+		$this->assertSame( LinkStatus::TIMEOUT, $full->category, 'With the full timeout available, a timeout is real.' );
+	}
+
 }

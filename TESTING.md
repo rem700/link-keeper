@@ -91,7 +91,8 @@ npx @wordpress/env run cli --env-cwd=wp-content/plugins/link-keeper vendor/bin/p
 8. **Ложные срабатывания из прошлого прогона.** После шага 4: zoopicture.ru должен стать `ok` с `error_code = bot_blocked` (отвечает 404 только нашему User-Agent), sudouest.fr — `manual` с `redirect_loop`, а mywebs.su, bratishka.ru и nationalgeographic.com (редирект на главную) — `broken` с `redirect_to_home`:
    `wp db query "SELECT status, error_code, url, final_url FROM wp_lkeeper_links WHERE error_code IN ('bot_blocked','redirect_loop','redirect_to_home')"`
 9. **Внутренние ссылки быстро.** Внутренние ссылки проверяются локально до 200 за тик и не тратят лимит в 10 внешних запросов: после 4–5 тиков среди внутренних не должно остаться `pending`.
-10. **Нагрузка.** Пауза между запросами к одному домену 1 с, партия 10 ссылок, тик укладывается в 20 с. Если домен ответил 429, он ставится на паузу: `wp db query "SELECT * FROM wp_lkeeper_hosts WHERE backoff_level > 0"`.
+10. **Длительность тика.** Ни один тик не должен длиться заметно дольше 20 с (бюджет): `time wp cron event run lkeeper_tick` несколько раз во время первого прохода. Ссылки, которым не хватило времени, остаются `pending` без отметки о проверке и берутся в следующем тике.
+11. **Нагрузка.** Пауза между запросами к одному домену 1 с, партия 10 ссылок, тик укладывается в 20 с. Если домен ответил 429, он ставится на паузу: `wp db query "SELECT * FROM wp_lkeeper_hosts WHERE backoff_level > 0"`.
 
 Пришли мне: итог шага 2 (статусы и время), список `broken` после шага 4 и всё, что по-твоему помечено неверно.
 

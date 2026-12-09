@@ -67,6 +67,13 @@ final class LinkChecker {
 	private int $local_done = 0;
 
 	/**
+	 * Set when the batch ran out of time.
+	 *
+	 * @var bool
+	 */
+	private bool $stopped = false;
+
+	/**
 	 * Settings.
 	 *
 	 * @var Options
@@ -159,6 +166,7 @@ final class LinkChecker {
 		$this->host_next  = array();
 		$this->http_done  = 0;
 		$this->local_done = 0;
+		$this->stopped    = false;
 
 		$elements = $this->elements();
 		$now      = time();
@@ -187,7 +195,7 @@ final class LinkChecker {
 	 * @return bool False when the batch must stop.
 	 */
 	private function handle( array $row, int $limit, float $deadline ): bool {
-		if ( ( $this->http_done + $this->local_done ) > 0 && microtime( true ) >= $deadline ) {
+		if ( $this->stopped || ( ( $this->http_done + $this->local_done ) > 0 && microtime( true ) >= $deadline ) ) {
 			return false;
 		}
 
@@ -248,14 +256,31 @@ final class LinkChecker {
 			usleep( (int) ( $wait * 1000000 ) );
 		}
 
-		$result = $this->http->check( $url, $internal );
-		$this->remember_host( $host, $result );
+		$result = $this->http->check( $url, $internal, false, $deadline );
+		if ( ! self::is_deferred( $result ) ) {
+			$this->remember_host( $host, $result );
+			$result = $this->confirm_as_browser( $row, $url, $internal, $result, $deadline );
+		}
 
-		$result = $this->confirm_as_browser( $row, $url, $internal, $result );
+		if ( self::is_deferred( $result ) ) {
+			// Out of time: leave the link untouched for the next batch.
+			$this->links->release( $id );
+			$this->stopped = true;
+			return false;
+		}
 
 		$this->links->update( $id, $this->machine->apply( $row, $result, time() ) );
 		++$this->http_done;
 		return true;
+	}
+
+	/**
+	 * Whether a check was postponed for lack of time.
+	 *
+	 * @param CheckResult $result Result.
+	 */
+	private static function is_deferred( CheckResult $result ): bool {
+		return 'deferred' === $result->error_code;
 	}
 
 	/**
@@ -267,8 +292,9 @@ final class LinkChecker {
 	 * @param string               $url      URL.
 	 * @param bool                 $internal Internal link.
 	 * @param CheckResult          $result   Result with the configured User-Agent.
+	 * @param float                $deadline Batch deadline.
 	 */
-	private function confirm_as_browser( array $row, string $url, bool $internal, CheckResult $result ): CheckResult {
+	private function confirm_as_browser( array $row, string $url, bool $internal, CheckResult $result, float $deadline ): CheckResult {
 		$suspicious = ( LinkStatus::BROKEN === $result->category && null !== $result->http_code )
 			|| 403 === $result->http_code;
 		if ( ! $suspicious || $this->http->uses_browser_ua() ) {
@@ -280,7 +306,10 @@ final class LinkChecker {
 			return $result;
 		}
 
-		$browser = $this->http->check( $url, $internal, true );
+		$browser = $this->http->check( $url, $internal, true, $deadline );
+		if ( self::is_deferred( $browser ) ) {
+			return $browser; // Never finalize "broken" without the browser check.
+		}
 		if ( $browser->is_success() ) {
 			$browser->error_code = 'bot_blocked'; // Works for people, refuses bots: worth knowing, not broken.
 			return $browser;
