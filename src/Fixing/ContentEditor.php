@@ -328,7 +328,8 @@ final class ContentEditor {
 	 * @param string $value Value.
 	 */
 	private static function json_string( string $value ): string {
-		$encoded = serialize_block_attributes( array( 'v' => $value ) ); // {"v":"..."}.
+		// Encoded as a JSON object with one key; keep only the quoted value.
+		$encoded = serialize_block_attributes( array( 'v' => $value ) );
 		return substr( $encoded, 5, -1 );
 	}
 }

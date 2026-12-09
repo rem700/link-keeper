@@ -254,7 +254,8 @@ final class LinkChecker {
 					++$changed;
 				}
 			}
-		} while ( count( $rows ) === 500 );
+			$batch_full = 500 === count( $rows );
+		} while ( $batch_full );
 		return $changed;
 	}
 

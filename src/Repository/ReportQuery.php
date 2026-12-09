@@ -153,7 +153,7 @@ final class ReportQuery {
 	/**
 	 * Prepares only when there are parameters (prepare() warns otherwise).
 	 *
-	 * @param string           $sql    SQL.
+	 * @param string            $sql    SQL.
 	 * @param array<int, mixed> $params Parameters.
 	 */
 	private static function prepare( string $sql, array $params ): string {

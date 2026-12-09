@@ -163,5 +163,4 @@ final class InstanceRepository {
 		}
 		return $grouped;
 	}
-
 }

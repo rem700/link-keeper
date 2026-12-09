@@ -251,7 +251,7 @@ final class LinkRepository {
 	 * @return int Rows changed.
 	 */
 	public function schedule_now( array $ids ): int {
-		return $this->update_many( $ids, "next_check_at = %s, claimed_until = NULL", array( gmdate( 'Y-m-d H:i:s', time() - 1 ) ), "status <> 'ignored'" );
+		return $this->update_many( $ids, 'next_check_at = %s, claimed_until = NULL', array( gmdate( 'Y-m-d H:i:s', time() - 1 ) ), "status <> 'ignored'" );
 	}
 
 	/**
@@ -326,7 +326,7 @@ final class LinkRepository {
 			return 0;
 		}
 		$placeholders = implode( ', ', array_fill( 0, count( $ids ), '%d' ) );
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- own table; SET and extra are fixed strings from this class.
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare,WordPress.DB.PreparedSQL.NotPrepared -- own table; SET and extra are fixed strings from this class, $sql comes from prepare().
 		$sql = $wpdb->prepare(
 			"UPDATE {$this->table()} SET {$set}, updated_at = %s WHERE id IN ({$placeholders}) AND {$extra}",
 			array_merge( $values, array( gmdate( 'Y-m-d H:i:s' ) ), $ids )
@@ -334,5 +334,4 @@ final class LinkRepository {
 		return (int) $wpdb->query( $sql );
 		// phpcs:enable
 	}
-
 }

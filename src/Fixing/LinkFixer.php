@@ -240,8 +240,8 @@ final class LinkFixer {
 
 		$html = $loaded['html'];
 		foreach ( $steps as $step ) {
-			$result           = $this->editor->transform( $html, $loaded['base'], $step['target'], $step['op'], $step['new_url'] );
-			$html             = $result['html'];
+			$result            = $this->editor->transform( $html, $loaded['base'], $step['target'], $step['op'], $step['new_url'] );
+			$html              = $result['html'];
 			$entry['changed'] += $result['changed'];
 			$entry['skipped']  = array_merge( $entry['skipped'], $result['skipped'] );
 		}

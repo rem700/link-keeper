@@ -132,7 +132,7 @@ final class ReportPage {
 	 */
 	public function handle_link_action(): void {
 		Admin::verify( self::NONCE_LINK );
-		// phpcs:disable WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- absint / whitelist below.
+		// phpcs:disable WordPress.Security.ValidatedSanitizedInput.InputNotSanitized,WordPress.Security.NonceVerification.Recommended -- nonce checked in Admin::verify(); absint / whitelist below.
 		$op  = isset( $_REQUEST['op'] ) ? sanitize_key( wp_unslash( $_REQUEST['op'] ) ) : '';
 		$ids = isset( $_REQUEST['link_ids'] ) ? self::parse_ids( wp_unslash( $_REQUEST['link_ids'] ) ) : array();
 		// phpcs:enable
@@ -147,7 +147,7 @@ final class ReportPage {
 	 */
 	public function handle_apply(): void {
 		Admin::verify( self::NONCE_APPLY );
-		// phpcs:disable WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- validated below.
+		// phpcs:disable WordPress.Security.ValidatedSanitizedInput.InputNotSanitized,WordPress.Security.NonceVerification.Missing -- nonce checked in Admin::verify(); validated below.
 		$op      = isset( $_POST['op'] ) ? sanitize_key( wp_unslash( $_POST['op'] ) ) : '';
 		$ids     = isset( $_POST['ids'] ) ? self::parse_ids( wp_unslash( $_POST['ids'] ) ) : array();
 		$new_url = isset( $_POST['new_url'] ) ? trim( (string) wp_unslash( $_POST['new_url'] ) ) : '';

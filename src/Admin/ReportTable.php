@@ -382,7 +382,13 @@ final class ReportTable extends \WP_List_Table {
 	 */
 	private function source_html( array $row ): string {
 		$id     = (int) $row['source_id'];
-		$filter = Admin::url( Admin::SLUG, array( 'tab' => 'all', 'source' => $row['source_type'] . ':' . $id ) );
+		$filter = Admin::url(
+			Admin::SLUG,
+			array(
+				'tab'    => 'all',
+				'source' => $row['source_type'] . ':' . $id,
+			)
+		);
 		if ( 'post' === $row['source_type'] ) {
 			$title = get_the_title( $id );
 			$title = '' !== $title ? $title : '#' . $id;
@@ -394,7 +400,7 @@ final class ReportTable extends \WP_List_Table {
 			$edit  = get_edit_comment_link( $id );
 		}
 
-		$html = '<div class="lkeeper-source">';
+		$html  = '<div class="lkeeper-source">';
 		$html .= $edit ? sprintf( '<a href="%1$s">%2$s</a>', esc_url( $edit ), esc_html( $title ) ) : esc_html( $title );
 		if ( '' !== (string) $row['anchor_text'] ) {
 			$html .= ' <span class="lkeeper-anchor">«' . esc_html( wp_html_excerpt( (string) $row['anchor_text'], 60, '…' ) ) . '»</span>';
