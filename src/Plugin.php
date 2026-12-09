@@ -7,10 +7,13 @@
 
 namespace LinkKeeper;
 
+use LinkKeeper\Admin\Admin;
 use LinkKeeper\Checking\LinkChecker;
 use LinkKeeper\Database\Migrator;
 use LinkKeeper\Extraction\Indexer;
+use LinkKeeper\Fixing\LinkFixer;
 use LinkKeeper\Queue\Scheduler;
+use LinkKeeper\Repository\LinkRepository;
 use LinkKeeper\Settings\Options;
 
 defined( 'ABSPATH' ) || exit;
@@ -56,6 +59,20 @@ final class Plugin {
 	public Scheduler $scheduler;
 
 	/**
+	 * Link repository (lazy).
+	 *
+	 * @var LinkRepository|null
+	 */
+	private ?LinkRepository $links = null;
+
+	/**
+	 * Link fixer (lazy).
+	 *
+	 * @var LinkFixer|null
+	 */
+	private ?LinkFixer $fixer = null;
+
+	/**
 	 * Builds services.
 	 */
 	private function __construct() {
@@ -85,8 +102,56 @@ final class Plugin {
 		add_action( 'admin_notices', array( self::class, 'migration_error_notice' ) );
 		add_action( 'wp_initialize_site', array( self::class, 'on_new_site' ), 200 );
 
+		add_action( 'update_option_' . Options::OPTION, array( $this, 'on_settings_changed' ), 10, 2 );
+
 		$this->indexer->register_hooks();
 		$this->scheduler->register_hooks();
+
+		if ( is_admin() ) {
+			( new Admin( $this ) )->register_hooks();
+		}
+	}
+
+	/**
+	 * Link repository.
+	 */
+	public function links(): LinkRepository {
+		if ( null === $this->links ) {
+			$this->links = new LinkRepository();
+		}
+		return $this->links;
+	}
+
+	/**
+	 * Link fixer.
+	 */
+	public function fixer(): LinkFixer {
+		if ( null === $this->fixer ) {
+			$this->fixer = new LinkFixer( $this->indexer, $this->links() );
+		}
+		return $this->fixer;
+	}
+
+	/**
+	 * Reacts to saved settings: rescan when the scanned content changes,
+	 * apply exclusion rules to stored links at once.
+	 *
+	 * @param mixed $old_value Previous settings.
+	 * @param mixed $value     New settings.
+	 */
+	public function on_settings_changed( $old_value, $value ): void {
+		$old = array_merge( Options::defaults(), is_array( $old_value ) ? $old_value : array() );
+		$new = array_merge( Options::defaults(), is_array( $value ) ? $value : array() );
+
+		foreach ( array( 'post_types', 'post_statuses', 'scan_comments' ) as $key ) {
+			if ( $old[ $key ] != $new[ $key ] ) { // phpcs:ignore Universal.Operators.StrictComparisons.LooseNotEqual -- arrays compared by value.
+				$this->indexer->enqueue_all();
+				break;
+			}
+		}
+		if ( $old['exclusions'] != $new['exclusions'] ) { // phpcs:ignore Universal.Operators.StrictComparisons.LooseNotEqual -- arrays compared by value.
+			$this->checker->sync_exclusions();
+		}
 	}
 
 	/**

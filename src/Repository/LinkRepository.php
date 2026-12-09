@@ -242,4 +242,97 @@ final class LinkRepository {
 		}
 		return $counts;
 	}
+
+	/**
+	 * Makes links due now (user asked for a recheck). Failure counters are kept,
+	 * so a broken link that still fails stays broken.
+	 *
+	 * @param int[] $ids Link IDs.
+	 * @return int Rows changed.
+	 */
+	public function schedule_now( array $ids ): int {
+		return $this->update_many( $ids, "next_check_at = %s, claimed_until = NULL", array( gmdate( 'Y-m-d H:i:s', time() - 1 ) ), "status <> 'ignored'" );
+	}
+
+	/**
+	 * Marks links as ignored (never checked, hidden from problems).
+	 *
+	 * @param int[] $ids Link IDs.
+	 * @return int Rows changed.
+	 */
+	public function ignore( array $ids ): int {
+		return $this->update_many( $ids, 'status = %s, claimed_until = NULL', array( 'ignored' ) );
+	}
+
+	/**
+	 * Returns ignored links to the queue as new.
+	 *
+	 * @param int[] $ids Link IDs.
+	 * @return int Rows changed.
+	 */
+	public function unignore( array $ids ): int {
+		return $this->update_many( $ids, 'status = %s, fail_count = 0, first_failed_at = NULL, next_check_at = %s', array( 'pending', gmdate( 'Y-m-d H:i:s', time() - 1 ) ), "status = 'ignored'" );
+	}
+
+	/**
+	 * Makes every link of a status due now.
+	 *
+	 * @param string $status Status.
+	 * @return int Rows changed.
+	 */
+	public function schedule_status_now( string $status ): int {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own table.
+		return (int) $wpdb->query( $wpdb->prepare( "UPDATE {$this->table()} SET next_check_at = %s WHERE status = %s", gmdate( 'Y-m-d H:i:s', time() - 1 ), $status ) );
+	}
+
+	/**
+	 * Makes all links except ignored ones due now (full recheck).
+	 *
+	 * @return int Rows changed.
+	 */
+	public function schedule_all_now(): int {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own table.
+		return (int) $wpdb->query( $wpdb->prepare( "UPDATE {$this->table()} SET next_check_at = %s WHERE status <> %s", gmdate( 'Y-m-d H:i:s', time() - 1 ), 'ignored' ) );
+	}
+
+	/**
+	 * All links as id => [url, host, status], in chunks (for exclusion updates).
+	 *
+	 * @param int $after_id Last ID of the previous chunk.
+	 * @param int $limit    Chunk size.
+	 * @return array<int, array<string, mixed>>
+	 */
+	public function chunk( int $after_id, int $limit ): array {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own table.
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT id, url, host, status FROM {$this->table()} WHERE id > %d ORDER BY id ASC LIMIT %d", $after_id, $limit ), ARRAY_A );
+		return is_array( $rows ) ? $rows : array();
+	}
+
+	/**
+	 * Runs an UPDATE for a list of IDs.
+	 *
+	 * @param int[]             $ids    IDs.
+	 * @param string            $set    SET clause with placeholders.
+	 * @param array<int, mixed> $values Values for the SET clause.
+	 * @param string            $extra  Extra fixed WHERE condition.
+	 */
+	private function update_many( array $ids, string $set, array $values, string $extra = '1=1' ): int {
+		global $wpdb;
+		$ids = array_values( array_filter( array_map( 'intval', $ids ) ) );
+		if ( array() === $ids ) {
+			return 0;
+		}
+		$placeholders = implode( ', ', array_fill( 0, count( $ids ), '%d' ) );
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- own table; SET and extra are fixed strings from this class.
+		$sql = $wpdb->prepare(
+			"UPDATE {$this->table()} SET {$set}, updated_at = %s WHERE id IN ({$placeholders}) AND {$extra}",
+			array_merge( $values, array( gmdate( 'Y-m-d H:i:s' ) ), $ids )
+		);
+		return (int) $wpdb->query( $sql );
+		// phpcs:enable
+	}
+
 }

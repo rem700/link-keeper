@@ -113,4 +113,55 @@ final class InstanceRepository {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own table.
 		return (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$this->table()}" );
 	}
+
+	/**
+	 * Distinct posts/comments that contain a link.
+	 *
+	 * @param int $link_id Link ID.
+	 * @return array<int, array{source_type:string, source_id:int}>
+	 */
+	public function sources_for_link( int $link_id ): array {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own table.
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT DISTINCT source_type, source_id FROM {$this->table()} WHERE link_id = %d ORDER BY source_type, source_id", $link_id ), ARRAY_A );
+		return array_map(
+			static function ( array $row ): array {
+				return array(
+					'source_type' => (string) $row['source_type'],
+					'source_id'   => (int) $row['source_id'],
+				);
+			},
+			(array) $rows
+		);
+	}
+
+	/**
+	 * Occurrences of several links, grouped by link ID.
+	 *
+	 * @param int[] $link_ids Link IDs.
+	 * @return array<int, array<int, array<string, mixed>>>
+	 */
+	public function for_links( array $link_ids ): array {
+		global $wpdb;
+		$link_ids = array_values( array_filter( array_map( 'intval', $link_ids ) ) );
+		if ( array() === $link_ids ) {
+			return array();
+		}
+		$placeholders = implode( ', ', array_fill( 0, count( $link_ids ), '%d' ) );
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- own table, placeholders built above.
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT link_id, source_type, source_id, element, anchor_text FROM {$this->table()} WHERE link_id IN ({$placeholders}) ORDER BY source_id, occurrence",
+				$link_ids
+			),
+			ARRAY_A
+		);
+		// phpcs:enable
+		$grouped = array();
+		foreach ( (array) $rows as $row ) {
+			$grouped[ (int) $row['link_id'] ][] = $row;
+		}
+		return $grouped;
+	}
+
 }

@@ -1,1 +1,12 @@
 * text=auto eol=lf
+*.mo binary
+
+/bin export-ignore
+/tests export-ignore
+/.gitattributes export-ignore
+/.wp-env.json export-ignore
+/composer.json export-ignore
+/phpcs.xml.dist export-ignore
+/phpunit.xml.dist export-ignore
+/README.md export-ignore
+/TESTING.md export-ignore

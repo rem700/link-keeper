@@ -160,13 +160,7 @@ final class LinkChecker {
 	 * @return int Links checked (local + HTTP).
 	 */
 	public function process_batch( int $limit, float $deadline ): int {
-		$this->machine    = StateMachine::from_options( $this->options );
-		$this->exclusions = new Exclusions( (array) $this->options->get( 'exclusions' ) );
-		$this->pause      = max( 0, (int) $this->options->get( 'request_pause' ) );
-		$this->host_next  = array();
-		$this->http_done  = 0;
-		$this->local_done = 0;
-		$this->stopped    = false;
+		$this->begin();
 
 		$elements = $this->elements();
 		$now      = time();
@@ -184,6 +178,84 @@ final class LinkChecker {
 		}
 
 		return $this->http_done + $this->local_done;
+	}
+
+	/**
+	 * Resets per-batch state.
+	 */
+	private function begin(): void {
+		$this->machine    = StateMachine::from_options( $this->options );
+		$this->exclusions = new Exclusions( (array) $this->options->get( 'exclusions' ) );
+		$this->pause      = max( 0, (int) $this->options->get( 'request_pause' ) );
+		$this->host_next  = array();
+		$this->http_done  = 0;
+		$this->local_done = 0;
+		$this->stopped    = false;
+	}
+
+	/**
+	 * Checks specific links right now (the "Recheck" action), within a deadline.
+	 * Links not reached in time stay due and are checked by the next batch.
+	 *
+	 * @param int[] $ids      Link IDs.
+	 * @param float $deadline microtime(true) to stop at.
+	 * @return int Links checked.
+	 */
+	public function check_ids( array $ids, float $deadline ): int {
+		$this->begin();
+		$this->links->schedule_now( $ids );
+		foreach ( array_map( 'intval', $ids ) as $id ) {
+			$row = $this->links->find( $id );
+			if ( null === $row || LinkStatus::IGNORED === $row['status'] ) {
+				continue;
+			}
+			if ( ! $this->handle( $row, PHP_INT_MAX, $deadline ) ) {
+				break;
+			}
+		}
+		return $this->http_done + $this->local_done;
+	}
+
+	/**
+	 * Applies the current exclusion rules to all stored links: newly excluded
+	 * links are marked at once, links no longer excluded go back to the queue.
+	 *
+	 * @return int Links changed.
+	 */
+	public function sync_exclusions(): int {
+		$rules   = new Exclusions( (array) $this->options->get( 'exclusions' ) );
+		$now     = time();
+		$changed = 0;
+		$after   = 0;
+		do {
+			$rows = $this->links->chunk( $after, 500 );
+			foreach ( $rows as $row ) {
+				$after    = (int) $row['id'];
+				$excluded = LinkStatus::EXCLUDED === $row['status'];
+				$matches  = $rules->matches( (string) $row['url'], (string) $row['host'] );
+				if ( $matches && ! $excluded && LinkStatus::IGNORED !== $row['status'] ) {
+					$this->links->update(
+						$after,
+						array(
+							'status'        => LinkStatus::EXCLUDED,
+							'next_check_at' => StateMachine::time( $now + DAY_IN_SECONDS ),
+						)
+					);
+					++$changed;
+				} elseif ( ! $matches && $excluded ) {
+					$this->links->update(
+						$after,
+						array(
+							'status'        => LinkStatus::PENDING,
+							'fail_count'    => 0,
+							'next_check_at' => StateMachine::time( $now - 1 ),
+						)
+					);
+					++$changed;
+				}
+			}
+		} while ( count( $rows ) === 500 );
+		return $changed;
 	}
 
 	/**

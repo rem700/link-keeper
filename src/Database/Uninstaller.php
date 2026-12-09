@@ -29,6 +29,7 @@ final class Uninstaller {
 			Migrator::ERROR_OPTION,
 			Migrator::LOCK_OPTION,
 			Scheduler::LOCK_OPTION,
+			Scheduler::LAST_OPTION,
 		);
 	}
 
