@@ -80,4 +80,15 @@ final class MigratorTest extends TestCase {
 		$this->assertTrue( Migrator::migrate() );
 		$this->assertSame( Migrator::target_version(), Migrator::current_version() );
 	}
+
+	public function test_extraction_upgrade_marks_content_for_reindex(): void {
+		$post_id = self::factory()->post->create( array( 'post_content' => "https://www.youtube.com/watch?v=dQw4w9WgXcQ" ) );
+		$sources = new \LinkKeeper\Repository\SourceRepository();
+		$this->run_queue();
+		$this->assertSame( 0, $sources->state( 'post', $post_id ) );
+
+		( new \LinkKeeper\Database\Migrations\M002_Reindex_Embeds() )->up();
+		$this->assertSame( 1, $sources->state( 'post', $post_id ) );
+	}
+
 }

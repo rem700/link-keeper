@@ -8,6 +8,7 @@
 namespace LinkKeeper\Database;
 
 use LinkKeeper\Database\Migrations\M001_Initial;
+use LinkKeeper\Database\Migrations\M002_Reindex_Embeds;
 use LinkKeeper\Database\Migrations\Migration;
 use LinkKeeper\Queue\Lock;
 
@@ -31,6 +32,7 @@ final class Migrator {
 	public static function migrations(): array {
 		return array(
 			1 => M001_Initial::class,
+			2 => M002_Reindex_Embeds::class,
 		);
 	}
 
