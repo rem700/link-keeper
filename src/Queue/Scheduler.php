@@ -29,6 +29,7 @@ final class Scheduler {
 	public const SCHEDULE    = 'lkeeper_five_minutes';
 	public const LOCK_OPTION = 'lkeeper_tick_lock';
 	public const HOOK_MORE   = 'lkeeper_tick_more';
+	public const LAST_OPTION = 'lkeeper_last_tick';
 
 	/**
 	 * Settings.
@@ -129,6 +130,10 @@ final class Scheduler {
 			return null;
 		}
 
+		if ( $this->options->get( 'paused' ) ) {
+			return null;
+		}
+
 		$budget = $this->time_budget();
 		$lock   = new Lock( self::LOCK_OPTION );
 		if ( ! $lock->acquire( (int) ceil( $budget ) + 60 ) ) {
@@ -145,6 +150,17 @@ final class Scheduler {
 		} finally {
 			$lock->release();
 		}
+
+		update_option(
+			self::LAST_OPTION,
+			array(
+				'time'     => time(),
+				'indexed'  => $indexed,
+				'checked'  => $checked,
+				'duration' => round( microtime( true ) - ( $deadline - $budget ), 1 ),
+			),
+			false
+		);
 
 		$this->schedule_more_if_needed();
 

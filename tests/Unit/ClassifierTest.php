@@ -103,6 +103,17 @@ final class ClassifierTest extends TestCase {
 		$this->assertSame( 'blocked', Classifier::error_code( $error ) );
 	}
 
+	public function test_blocked_is_recognised_in_a_translated_admin(): void {
+		$translate = static function ( $translation, $text ) {
+			return 'A valid URL was not provided.' === $text ? 'Предоставлен неверный URL.' : $translation;
+		};
+		add_filter( 'gettext', $translate, 10, 2 );
+		$error = new \WP_Error( 'http_request_failed', __( 'A valid URL was not provided.' ) ); // phpcs:ignore WordPress.WP.I18n.MissingArgDomain
+		$code  = Classifier::error_code( $error );
+		remove_filter( 'gettext', $translate, 10 );
+		$this->assertSame( 'blocked', $code );
+	}
+
 	public function test_unresolvable_domain_rejected_by_safe_http_is_broken(): void {
 		// wp_http_validate_url() fails for hosts without DNS: that is a dead domain, not a private IP.
 		$error  = new \WP_Error( 'http_request_failed', 'A valid URL was not provided.' );

@@ -42,6 +42,7 @@ final class Options {
 			'email_digest'           => false,
 			'email_to'               => '',
 			'keep_data_on_uninstall' => false,
+			'paused'                 => false,
 		);
 	}
 
@@ -139,15 +140,17 @@ final class Options {
 			}
 		}
 
-		$clean['post_types']       = array_values( array_filter( array_map( 'sanitize_key', $clean['post_types'] ) ) );
-		$clean['post_statuses']    = array_values( array_filter( array_map( 'sanitize_key', $clean['post_statuses'] ) ) );
-		$clean['index_batch_size'] = min( 200, max( 1, $clean['index_batch_size'] ) );
-		$clean['check_batch_size'] = min( 100, max( 1, $clean['check_batch_size'] ) );
-		$clean['time_budget']      = min( 120, max( 5, $clean['time_budget'] ) );
-		$clean['request_timeout']  = min( 60, max( 3, $clean['request_timeout'] ) );
-		$clean['failure_attempts'] = min( 5, max( 2, $clean['failure_attempts'] ) );
-		$clean['recheck_hours']    = min( 168, max( 1, $clean['recheck_hours'] ) );
-		$clean['email_to']         = sanitize_email( $clean['email_to'] );
+		$clean['post_types']           = array_values( array_filter( array_map( 'sanitize_key', $clean['post_types'] ) ) );
+		$clean['post_statuses']        = array_values( array_filter( array_map( 'sanitize_key', $clean['post_statuses'] ) ) );
+		$clean['index_batch_size']     = min( 200, max( 1, $clean['index_batch_size'] ) );
+		$clean['check_batch_size']     = min( 100, max( 1, $clean['check_batch_size'] ) );
+		$clean['time_budget']          = min( 120, max( 5, $clean['time_budget'] ) );
+		$clean['request_timeout']      = min( 60, max( 3, $clean['request_timeout'] ) );
+		$clean['failure_attempts']     = min( 5, max( 2, $clean['failure_attempts'] ) );
+		$clean['recheck_hours']        = min( 168, max( 1, $clean['recheck_hours'] ) );
+		$clean['interval_ok_days']     = min( 365, max( 1, $clean['interval_ok_days'] ) );
+		$clean['interval_broken_days'] = min( 90, max( 1, $clean['interval_broken_days'] ) );
+		$clean['email_to']             = sanitize_email( $clean['email_to'] );
 
 		return $clean;
 	}

@@ -1,0 +1,29 @@
+/* Link Keeper admin. Loaded on the plugin's own pages only. */
+.lkeeper .lkeeper-url { word-break: break-all; font-weight: 600; }
+.lkeeper .lkeeper-final { word-break: break-all; color: #50575e; margin-top: 2px; }
+.lkeeper .lkeeper-badges { margin-top: 4px; }
+.lkeeper .lkeeper-badge { display: inline-block; padding: 0 6px; border-radius: 3px; background: #f0f0f1; color: #50575e; font-size: 11px; line-height: 18px; }
+.lkeeper .lkeeper-status { display: inline-block; padding: 1px 8px; border-radius: 10px; font-weight: 600; background: #f0f0f1; }
+.lkeeper .lkeeper-status-broken { background: #fcf0f1; color: #8a2424; }
+.lkeeper .lkeeper-status-manual,
+.lkeeper .lkeeper-status-timeout { background: #fcf9e8; color: #6e4e00; }
+.lkeeper .lkeeper-status-suspect,
+.lkeeper .lkeeper-status-redirect { background: #f0f6fc; color: #0a4b78; }
+.lkeeper .lkeeper-status-ok { background: #edfaef; color: #00450c; }
+.lkeeper .lkeeper-reason,
+.lkeeper .lkeeper-more,
+.lkeeper .lkeeper-anchor { color: #646970; font-size: 12px; }
+.lkeeper .lkeeper-source { margin-bottom: 2px; }
+.lkeeper .lkeeper-filter { text-decoration: none; margin-left: 2px; }
+.lkeeper .lkeeper-skip { color: #8a2424; font-size: 12px; }
+.lkeeper .lkeeper-error { color: #d63638; }
+.lkeeper .column-url { width: 40%; }
+.lkeeper .column-status { width: 16%; }
+.lkeeper .column-checked { width: 10%; }
+.lkeeper .lkeeper-preview td { vertical-align: top; }
+.lkeeper .lkeeper-diff { white-space: pre-wrap; word-break: break-all; margin: 0; max-height: 16em; overflow: auto; font-size: 12px; }
+.lkeeper .lkeeper-selected code { word-break: break-all; }
+.lkeeper .lkeeper-status-table { max-width: 720px; }
+.lkeeper .lkeeper-status-table th { width: 50%; }
+.lkeeper .lkeeper-action { margin: 0 0 10px; }
+.lkeeper .notice.inline { margin: 10px 0; }
