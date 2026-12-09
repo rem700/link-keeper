@@ -8,6 +8,13 @@
 
 Нужны Docker и Node.js. Из папки плагина:
 
+> **Windows с кириллическим именем пользователя.** wp-env создаёт в контейнере пользователя с именем пользователя Windows, и `adduser` не принимает кириллицу: `npx @wordpress/env start` падает на `/.composer does not exist`. Обход: файл `C:\wpenv-tools\ascii-user.js` (путь без пробелов) с содержимым
+> ```js
+> const os = require('os'); const o = os.userInfo;
+> os.userInfo = (...a) => ({ ...o(...a), username: 'wpenv' });
+> ```
+> и перед командами wp-env в PowerShell: `$env:NODE_OPTIONS = '--require=C:/wpenv-tools/ascii-user.js'`.
+
 ```bash
 npx @wordpress/env start
 npx @wordpress/env run tests-cli --env-cwd=wp-content/plugins/link-keeper composer install
