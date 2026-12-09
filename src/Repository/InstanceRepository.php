@@ -53,7 +53,7 @@ final class InstanceRepository {
 					min( 65535, (int) $row['occurrence'] )
 				);
 			}
-			// phpcs:disable WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- own table, placeholders built above.
+			// phpcs:disable WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- own table, placeholders built above.
 			$wpdb->query(
 				$wpdb->prepare(
 					"INSERT INTO {$this->table()} (link_id, source_type, source_id, element, attr, raw_url, anchor_text, occurrence) VALUES " . implode( ', ', $placeholders ),

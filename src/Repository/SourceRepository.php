@@ -64,7 +64,7 @@ final class SourceRepository {
 		$type_placeholders   = implode( ', ', array_fill( 0, count( $post_types ), '%s' ) );
 		$status_placeholders = implode( ', ', array_fill( 0, count( $post_statuses ), '%s' ) );
 
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- own table, placeholders built above.
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- own table, placeholders built above, $sql comes from prepare().
 		$sql = $wpdb->prepare(
 			"INSERT INTO {$this->table()} (source_type, source_id, dirty)
 			SELECT 'post', ID, %d FROM {$wpdb->posts}

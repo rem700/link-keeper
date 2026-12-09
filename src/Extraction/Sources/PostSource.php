@@ -54,6 +54,8 @@ final class PostSource implements Source {
 
 	/**
 	 * {@inheritDoc}
+	 *
+	 * @param int $id Object ID.
 	 */
 	public function content( int $id ): ?string {
 		$post = get_post( $id );
@@ -65,6 +67,8 @@ final class PostSource implements Source {
 
 	/**
 	 * {@inheritDoc}
+	 *
+	 * @param int $id Object ID.
 	 */
 	public function base_url( int $id ): string {
 		$url = get_permalink( $id );

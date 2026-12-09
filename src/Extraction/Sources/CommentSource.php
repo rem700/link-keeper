@@ -44,6 +44,8 @@ final class CommentSource implements Source {
 
 	/**
 	 * {@inheritDoc}
+	 *
+	 * @param int $id Object ID.
 	 */
 	public function content( int $id ): ?string {
 		if ( ! $this->options->scan_comments() ) {
@@ -58,6 +60,8 @@ final class CommentSource implements Source {
 
 	/**
 	 * {@inheritDoc}
+	 *
+	 * @param int $id Object ID.
 	 */
 	public function base_url( int $id ): string {
 		$comment = get_comment( $id );

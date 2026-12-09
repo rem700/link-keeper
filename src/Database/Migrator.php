@@ -76,7 +76,11 @@ final class Migrator {
 					continue;
 				}
 				try {
-					/** @var Migration $migration */
+					/**
+					 * Migration step.
+					 *
+					 * @var Migration $migration
+					 */
 					$migration = new $class();
 					$migration->up();
 				} catch ( \Throwable $e ) {

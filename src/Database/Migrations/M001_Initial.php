@@ -112,7 +112,7 @@ final class M001_Initial implements Migration {
 
 		foreach ( array( $links, $instances, $sources, $hosts, $audit ) as $table ) {
 			if ( ! Schema::table_exists( $table ) ) {
-				throw new \RuntimeException( sprintf( 'Table %s was not created.', $table ) );
+				throw new \RuntimeException( sprintf( 'Table %s was not created.', esc_html( $table ) ) );
 			}
 		}
 	}
