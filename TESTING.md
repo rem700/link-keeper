@@ -88,7 +88,10 @@ npx @wordpress/env run cli --env-cwd=wp-content/plugins/link-keeper vendor/bin/p
 6. **YouTube.** Записи 632 и 1882: ролики теперь в таблице с `element = embed`:
    `wp db query "SELECT i.source_id, l.url, l.status FROM wp_lkeeper_instances i JOIN wp_lkeeper_links l ON l.id=i.link_id WHERE i.element='embed'"`
 7. **Исключения.** `wp option patch update lkeeper_settings exclusions '["metmuseum.org"]' --format=json` → тик → ссылки metmuseum.org получают `excluded` без запросов. Убери правило (`wp option patch update lkeeper_settings exclusions '[]' --format=json`), сдвинь срок как в шаге 4 и сделай тик: они снова проверяются.
-8. **Нагрузка.** Пауза между запросами к одному домену 1 с, партия 10 ссылок, тик укладывается в 20 с. Если домен ответил 429, он ставится на паузу: `wp db query "SELECT * FROM wp_lkeeper_hosts WHERE backoff_level > 0"`.
+8. **Ложные срабатывания из прошлого прогона.** После шага 4: zoopicture.ru должен стать `ok` с `error_code = bot_blocked` (отвечает 404 только нашему User-Agent), sudouest.fr — `manual` с `redirect_loop`, а mywebs.su, bratishka.ru и nationalgeographic.com (редирект на главную) — `broken` с `redirect_to_home`:
+   `wp db query "SELECT status, error_code, url, final_url FROM wp_lkeeper_links WHERE error_code IN ('bot_blocked','redirect_loop','redirect_to_home')"`
+9. **Внутренние ссылки быстро.** Внутренние ссылки проверяются локально до 200 за тик и не тратят лимит в 10 внешних запросов: после 4–5 тиков среди внутренних не должно остаться `pending`.
+10. **Нагрузка.** Пауза между запросами к одному домену 1 с, партия 10 ссылок, тик укладывается в 20 с. Если домен ответил 429, он ставится на паузу: `wp db query "SELECT * FROM wp_lkeeper_hosts WHERE backoff_level > 0"`.
 
 Пришли мне: итог шага 2 (статусы и время), список `broken` после шага 4 и всё, что по-твоему помечено неверно.
 

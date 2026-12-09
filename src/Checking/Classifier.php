@@ -36,6 +36,10 @@ final class Classifier {
 		}
 
 		if ( $code >= 200 && $code < 300 ) {
+			if ( $hops > 0 && self::is_redirect_to_home( $original_url, $final_url ) ) {
+				// Typical for deleted pages: the site sends everything it no longer has to the home page.
+				return new CheckResult( LinkStatus::BROKEN, $code, 'redirect_to_home', $final, $hops, $ms );
+			}
 			$category = ( $hops > 0 && ! self::is_trivial_redirect( $original_url, $final_url ) ) ? LinkStatus::REDIRECT : LinkStatus::OK;
 			return new CheckResult( $category, $code, null, $final, $hops, $ms );
 		}
@@ -70,7 +74,6 @@ final class Classifier {
 		switch ( $code ) {
 			case 'dns':
 			case 'connect':
-			case 'redirect_loop':
 				$category = LinkStatus::BROKEN;
 				break;
 			case 'timeout':
@@ -168,6 +171,31 @@ final class Classifier {
 			return rtrim( strtolower( $url ), '/' );
 		};
 		return $strip( $from ) === $strip( $to );
+	}
+
+	/**
+	 * A deep link that ends on a home page (/, /index.html, /en/) is a removed page.
+	 * A link to a home page itself, or a redirect between home pages, is not.
+	 *
+	 * @param string $from Original URL.
+	 * @param string $to   Final URL.
+	 */
+	public static function is_redirect_to_home( string $from, string $to ): bool {
+		return ! self::is_home( $from ) && self::is_home( $to );
+	}
+
+	/**
+	 * Whether a URL is a site's home page.
+	 *
+	 * @param string $url URL.
+	 */
+	public static function is_home( string $url ): bool {
+		$parts = wp_parse_url( $url );
+		if ( ! is_array( $parts ) || ! empty( $parts['query'] ) ) {
+			return false;
+		}
+		$path = strtolower( $parts['path'] ?? '/' );
+		return (bool) preg_match( '#^/?(index\.(php|html?|aspx?))?$|^/[a-z]{2}(-[a-z]{2})?/?$#', $path );
 	}
 
 	/**

@@ -10,7 +10,7 @@ namespace LinkKeeper\Checking;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Immutable value object.
+ * Value object.
  */
 final class CheckResult {
 

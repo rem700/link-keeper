@@ -22,6 +22,49 @@ final class LinkChecker {
 	private const CLAIM_SECONDS   = 120;
 	private const MAX_INLINE_WAIT = 2.0;  // Seconds we may sleep for a domain pause inside a batch.
 	private const MAX_BACKOFF     = 6;    // 60 s * 2^6 = 64 minutes.
+	private const LOCAL_LIMIT     = 200;  // Internal links per batch (local answers are cheap).
+
+	/**
+	 * Per-batch state.
+	 *
+	 * @var StateMachine
+	 */
+	private StateMachine $machine;
+
+	/**
+	 * Per-batch exclusion rules.
+	 *
+	 * @var Exclusions
+	 */
+	private Exclusions $exclusions;
+
+	/**
+	 * Pause between requests to one domain, seconds.
+	 *
+	 * @var int
+	 */
+	private int $pause = 1;
+
+	/**
+	 * Host => microtime of the next allowed request in this batch.
+	 *
+	 * @var array<string, float>
+	 */
+	private array $host_next = array();
+
+	/**
+	 * HTTP checks in this batch.
+	 *
+	 * @var int
+	 */
+	private int $http_done = 0;
+
+	/**
+	 * Local checks in this batch.
+	 *
+	 * @var int
+	 */
+	private int $local_done = 0;
 
 	/**
 	 * Settings.
@@ -101,93 +144,166 @@ final class LinkChecker {
 	/**
 	 * Checks due links until the limit or the deadline.
 	 *
-	 * @param int   $limit    Max links checked.
+	 * Internal links answered locally (no HTTP) are cheap, so they do not count
+	 * against $limit; up to LOCAL_LIMIT of them are handled per batch, first.
+	 * $limit only caps real HTTP requests.
+	 *
+	 * @param int   $limit    Max HTTP checks.
 	 * @param float $deadline microtime(true) to stop at.
-	 * @return int Links checked.
+	 * @return int Links checked (local + HTTP).
 	 */
 	public function process_batch( int $limit, float $deadline ): int {
-		$machine    = StateMachine::from_options( $this->options );
-		$exclusions = new Exclusions( (array) $this->options->get( 'exclusions' ) );
-		$pause      = max( 0, (int) $this->options->get( 'request_pause' ) );
-		$host_next  = array(); // Host => microtime of the next allowed request (this batch).
-		$done       = 0;
+		$this->machine    = StateMachine::from_options( $this->options );
+		$this->exclusions = new Exclusions( (array) $this->options->get( 'exclusions' ) );
+		$this->pause      = max( 0, (int) $this->options->get( 'request_pause' ) );
+		$this->host_next  = array();
+		$this->http_done  = 0;
+		$this->local_done = 0;
 
-		foreach ( $this->links->due( time(), $limit * 3, $this->elements() ) as $row ) {
-			if ( $done >= $limit || ( $done > 0 && microtime( true ) >= $deadline ) ) {
+		$elements = $this->elements();
+		$now      = time();
+
+		// Internal links first: mostly local answers, HTTP only for archives and the like.
+		foreach ( $this->links->due( $now, self::LOCAL_LIMIT, $elements, true ) as $row ) {
+			if ( ! $this->handle( $row, $limit, $deadline ) ) {
 				break;
 			}
-
-			$id   = (int) $row['id'];
-			$url  = (string) $row['url'];
-			$host = (string) $row['host'];
-			$now  = time();
-
-			if ( ! $this->links->claim( $id, $now, $now + self::CLAIM_SECONDS ) ) {
-				continue;
+		}
+		foreach ( $this->links->due( $now, $limit * 3, $elements, false ) as $row ) {
+			if ( ! $this->handle( $row, $limit, $deadline ) ) {
+				break;
 			}
-
-			// Excluded: no request. Looked at again daily, so removing a rule brings the link back.
-			if ( $exclusions->matches( $url, $host ) ) {
-				$this->links->update(
-					$id,
-					array(
-						'status'        => LinkStatus::EXCLUDED,
-						'next_check_at' => StateMachine::time( $now + DAY_IN_SECONDS ),
-						'claimed_until' => null,
-						'updated_at'    => StateMachine::time( $now ),
-					)
-				);
-				continue;
-			}
-
-			$internal = (bool) (int) $row['is_internal'];
-			if ( LinkStatus::EXCLUDED === $row['status'] ) {
-				$row['status']     = LinkStatus::PENDING;
-				$row['fail_count'] = 0;
-			}
-
-			$result = $internal ? $this->local->resolve( $url ) : null;
-
-			if ( null === $result ) {
-				$allowed = max( $host_next[ $host ] ?? 0.0, (float) $this->hosts->get( $host )['next_allowed'] );
-				$wait    = $allowed - microtime( true );
-				if ( $wait > 0 ) {
-					if ( $wait > self::MAX_INLINE_WAIT || microtime( true ) + $wait >= $deadline ) {
-						$this->links->release( $id ); // Try another domain; this one waits for a later batch.
-						continue;
-					}
-					usleep( (int) ( $wait * 1000000 ) );
-				}
-
-				$result = $this->http->check( $url, $internal );
-				$this->remember_host( $host, $result, $pause, $host_next );
-			}
-
-			$this->links->update( $id, $machine->apply( $row, $result, time() ) );
-			++$done;
 		}
 
-		return $done;
+		return $this->http_done + $this->local_done;
+	}
+
+	/**
+	 * Checks one due link.
+	 *
+	 * @param array<string, mixed> $row      Link row.
+	 * @param int                  $limit    Max HTTP checks.
+	 * @param float                $deadline microtime(true) to stop at.
+	 * @return bool False when the batch must stop.
+	 */
+	private function handle( array $row, int $limit, float $deadline ): bool {
+		if ( ( $this->http_done + $this->local_done ) > 0 && microtime( true ) >= $deadline ) {
+			return false;
+		}
+
+		$id       = (int) $row['id'];
+		$url      = (string) $row['url'];
+		$host     = (string) $row['host'];
+		$internal = (bool) (int) $row['is_internal'];
+		$now      = time();
+
+		// Out of HTTP budget: only internal links can still be answered locally.
+		if ( $this->http_done >= $limit && ! $internal ) {
+			return false;
+		}
+
+		if ( ! $this->links->claim( $id, $now, $now + self::CLAIM_SECONDS ) ) {
+			return true;
+		}
+
+		// Excluded: no request. Looked at again daily, so removing a rule brings the link back.
+		if ( $this->exclusions->matches( $url, $host ) ) {
+			$this->links->update(
+				$id,
+				array(
+					'status'        => LinkStatus::EXCLUDED,
+					'next_check_at' => StateMachine::time( $now + DAY_IN_SECONDS ),
+					'claimed_until' => null,
+					'updated_at'    => StateMachine::time( $now ),
+				)
+			);
+			return true;
+		}
+
+		if ( LinkStatus::EXCLUDED === $row['status'] ) {
+			$row['status']     = LinkStatus::PENDING;
+			$row['fail_count'] = 0;
+		}
+
+		$result = $internal ? $this->local->resolve( $url ) : null;
+
+		if ( null !== $result ) {
+			$this->links->update( $id, $this->machine->apply( $row, $result, time() ) );
+			++$this->local_done;
+			return true;
+		}
+
+		if ( $this->http_done >= $limit ) {
+			$this->links->release( $id );
+			return true; // Keep going: later internal links may still resolve locally.
+		}
+
+		$allowed = max( $this->host_next[ $host ] ?? 0.0, (float) $this->hosts->get( $host )['next_allowed'] );
+		$wait    = $allowed - microtime( true );
+		if ( $wait > 0 ) {
+			if ( $wait > self::MAX_INLINE_WAIT || microtime( true ) + $wait >= $deadline ) {
+				$this->links->release( $id ); // Try another domain; this one waits for a later batch.
+				return true;
+			}
+			usleep( (int) ( $wait * 1000000 ) );
+		}
+
+		$result = $this->http->check( $url, $internal );
+		$this->remember_host( $host, $result );
+
+		$result = $this->confirm_as_browser( $row, $url, $internal, $result );
+
+		$this->links->update( $id, $this->machine->apply( $row, $result, time() ) );
+		++$this->http_done;
+		return true;
+	}
+
+	/**
+	 * Before a link is finally marked broken (or 403), asks once more as a normal
+	 * browser: some sites answer 404/403 only to non-browser User-Agents.
+	 * If the browser gets the page, the link works for visitors.
+	 *
+	 * @param array<string, mixed> $row      Link row.
+	 * @param string               $url      URL.
+	 * @param bool                 $internal Internal link.
+	 * @param CheckResult          $result   Result with the configured User-Agent.
+	 */
+	private function confirm_as_browser( array $row, string $url, bool $internal, CheckResult $result ): CheckResult {
+		$suspicious = ( LinkStatus::BROKEN === $result->category && null !== $result->http_code )
+			|| 403 === $result->http_code;
+		if ( ! $suspicious || $this->http->uses_browser_ua() ) {
+			return $result;
+		}
+
+		$would_be_final = $this->machine->is_final_failure( $row, $result );
+		if ( ! $would_be_final ) {
+			return $result;
+		}
+
+		$browser = $this->http->check( $url, $internal, true );
+		if ( $browser->is_success() ) {
+			$browser->error_code = 'bot_blocked'; // Works for people, refuses bots: worth knowing, not broken.
+			return $browser;
+		}
+		return $result;
 	}
 
 	/**
 	 * Stores when the domain may be asked again. 429 doubles the pause each time.
 	 *
-	 * @param string               $host      Host.
-	 * @param CheckResult          $result    Result.
-	 * @param int                  $pause     Normal pause in seconds.
-	 * @param array<string, float> $host_next In-batch schedule (by reference).
+	 * @param string      $host   Host.
+	 * @param CheckResult $result Result.
 	 */
-	private function remember_host( string $host, CheckResult $result, int $pause, array &$host_next ): void {
+	private function remember_host( string $host, CheckResult $result ): void {
 		$state = $this->hosts->get( $host );
 		if ( 429 === $result->http_code ) {
 			$level = min( self::MAX_BACKOFF, $state['backoff_level'] + 1 );
 			$delay = max( (int) $result->retry_after, MINUTE_IN_SECONDS * ( 2 ** ( $level - 1 ) ) );
 		} else {
 			$level = 0;
-			$delay = $pause;
+			$delay = $this->pause;
 		}
-		$host_next[ $host ] = microtime( true ) + $delay;
+		$this->host_next[ $host ] = microtime( true ) + $delay;
 		$this->hosts->save( $host, (int) ceil( microtime( true ) + $delay ), $level, $result->category );
 	}
 }

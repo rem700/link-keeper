@@ -203,4 +203,47 @@ final class LinkCheckerTest extends TestCase {
 		$this->assertNotFalse( wp_next_scheduled( Scheduler::HOOK_MORE ) );
 		wp_clear_scheduled_hook( Scheduler::HOOK_MORE );
 	}
+
+	public function test_bot_only_404_is_confirmed_as_browser_before_broken(): void {
+		$this->http_routes['https://picky.example/'] = static function ( $args ) {
+			return self::response( 0 === strpos( (string) $args['user-agent'], 'LinkKeeper/' ) ? 404 : 200 );
+		};
+		$this->publish( '<a href="https://picky.example/page">p</a>' );
+		$this->assertSame( LinkStatus::SUSPECT, $this->status( 'https://picky.example/page' ) );
+		$this->assertNotContains( true, array_map( static fn( $ua ) => 0 === strpos( $ua, 'Mozilla' ), $this->http_ua ), 'No browser request on the first failure.' );
+
+		$this->time_passes();
+		$this->run_queue();
+		$row = $this->links->find_by_url( 'https://picky.example/page' );
+		$this->assertSame( LinkStatus::OK, $row['status'] );
+		$this->assertSame( 'bot_blocked', $row['error_code'] );
+	}
+
+	public function test_real_404_stays_broken_after_browser_check(): void {
+		$this->http_routes['https://dead.example/'] = self::response( 404 );
+		$this->publish( '<a href="https://dead.example/page">p</a>' );
+		$this->time_passes();
+		$this->run_queue();
+		$this->assertSame( LinkStatus::BROKEN, $this->status( 'https://dead.example/page' ) );
+	}
+
+	public function test_internal_links_do_not_use_the_http_budget(): void {
+		( new Options() )->update( array( 'check_batch_size' => 1 ) );
+		$ids  = self::factory()->post->create_many( 5 );
+		$html = '<a href="https://ext1.example/">1</a> <a href="https://ext2.example/">2</a>';
+		foreach ( $ids as $id ) {
+			$html .= ' <a href="/?p=' . $id . '">i</a>';
+		}
+		self::factory()->post->create( array( 'post_content' => $html ) );
+
+		$result = Plugin::instance()->scheduler->tick();
+
+		$this->assertSame( 6, $result['checked'] ); // 5 local + 1 HTTP.
+		$this->assertCount( 1, $this->http_log );
+		foreach ( $ids as $id ) {
+			$this->assertSame( LinkStatus::OK, $this->status( home_url( '/?p=' . $id ) ) );
+		}
+		wp_clear_scheduled_hook( Scheduler::HOOK_MORE );
+	}
+
 }

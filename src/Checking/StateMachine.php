@@ -135,6 +135,17 @@ final class StateMachine {
 	}
 
 	/**
+	 * Whether this failure would give the link its final failure status.
+	 *
+	 * @param array<string, mixed> $link   Current row.
+	 * @param CheckResult          $result Failed result.
+	 */
+	public function is_final_failure( array $link, CheckResult $result ): bool {
+		return ! $result->is_success()
+			&& ( $result->definitive || (int) ( $link['fail_count'] ?? 0 ) + 1 >= $this->attempts );
+	}
+
+	/**
 	 * MySQL UTC datetime.
 	 *
 	 * @param int $timestamp Unix time.

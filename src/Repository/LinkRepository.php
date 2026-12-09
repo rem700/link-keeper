@@ -123,10 +123,11 @@ final class LinkRepository {
 	 *
 	 * @param int      $now      Unix time.
 	 * @param int      $limit    Max rows.
-	 * @param string[] $elements Allowed element names (a, img, iframe, embed).
+	 * @param string[]  $elements Allowed element names (a, img, iframe, embed).
+	 * @param bool|null $internal Only internal (true) or external (false) links; null for both.
 	 * @return array<int, array<string, mixed>>
 	 */
-	public function due( int $now, int $limit, array $elements ): array {
+	public function due( int $now, int $limit, array $elements, ?bool $internal = null ): array {
 		global $wpdb;
 		if ( array() === $elements ) {
 			return array();
@@ -134,6 +135,7 @@ final class LinkRepository {
 		$time         = gmdate( 'Y-m-d H:i:s', $now );
 		$instances    = Schema::table( Schema::INSTANCES );
 		$placeholders = implode( ', ', array_fill( 0, count( $elements ), '%s' ) );
+		$internal_sql = null === $internal ? '' : ( $internal ? 'AND l.is_internal = 1' : 'AND l.is_internal = 0' );
 
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- own tables, placeholders built above.
 		$rows = $wpdb->get_results(
@@ -142,6 +144,7 @@ final class LinkRepository {
 				FROM {$this->table()} l
 				WHERE l.status <> %s
 				AND l.next_check_at <= %s
+				{$internal_sql}
 				AND ( l.claimed_until IS NULL OR l.claimed_until < %s )
 				AND EXISTS ( SELECT 1 FROM {$instances} i WHERE i.link_id = l.id AND i.element IN ({$placeholders}) )
 				ORDER BY l.next_check_at ASC, l.id ASC

@@ -64,11 +64,11 @@ final class HttpCheckerTest extends TestCase {
 		$this->assertSame( 'https://moved.example/b', $result->final_url );
 	}
 
-	public function test_redirect_loop_is_broken(): void {
+	public function test_redirect_loop_needs_manual_review(): void {
 		$this->http_routes['https://loop.example/a'] = self::response( 302, array( 'location' => '/b' ) );
 		$this->http_routes['https://loop.example/b'] = self::response( 302, array( 'location' => '/a' ) );
 		$result = $this->checker()->check( 'https://loop.example/a' );
-		$this->assertSame( LinkStatus::BROKEN, $result->category );
+		$this->assertSame( LinkStatus::MANUAL, $result->category );
 		$this->assertSame( 'redirect_loop', $result->error_code );
 	}
 
@@ -104,4 +104,11 @@ final class HttpCheckerTest extends TestCase {
 		( new Options() )->update( array( 'browser_user_agent' => true ) );
 		$this->assertStringStartsWith( 'Mozilla/5.0', $this->checker()->user_agent() );
 	}
+
+	public function test_browser_flag_sends_browser_user_agent(): void {
+		$this->checker()->check( 'https://ua.example/', false, true );
+		$this->assertCount( 1, $this->http_log );
+		$this->assertStringStartsWith( 'Mozilla/5.0', $this->http_ua[0] );
+	}
+
 }

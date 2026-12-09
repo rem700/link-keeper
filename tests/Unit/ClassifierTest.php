@@ -80,7 +80,7 @@ final class ClassifierTest extends TestCase {
 			'refused'  => array( 'cURL error 7: Failed to connect', 'connect', LinkStatus::BROKEN ),
 			'timeout'  => array( 'cURL error 28: Operation timed out after 10001 milliseconds', 'timeout', LinkStatus::TIMEOUT ),
 			'ssl'      => array( 'cURL error 60: SSL certificate problem', 'ssl', LinkStatus::MANUAL ),
-			'loop'     => array( 'cURL error 47: Maximum (5) redirects followed', 'redirect_loop', LinkStatus::BROKEN ),
+			'loop'     => array( 'cURL error 47: Maximum (5) redirects followed', 'redirect_loop', LinkStatus::MANUAL ),
 			'unknown'  => array( 'Something odd', 'error', LinkStatus::MANUAL ),
 		);
 	}
@@ -113,4 +113,21 @@ final class ClassifierTest extends TestCase {
 		$private = ( new Classifier() )->from_error( $error, 'http://10.0.0.1/', 0, 5 );
 		$this->assertSame( 'blocked', $private->error_code );
 	}
+
+	public function test_deep_link_redirected_to_home_is_broken(): void {
+		$classifier = new Classifier();
+		foreach ( array( 'https://site.example/', 'https://www.site.example/index.html', 'https://site.example/en/' ) as $home ) {
+			$result = $classifier->from_response( 200, array(), 'https://site.example/article/123', $home, 1, 10 );
+			$this->assertSame( LinkStatus::BROKEN, $result->category, $home );
+			$this->assertSame( 'redirect_to_home', $result->error_code );
+		}
+	}
+
+	public function test_home_to_home_redirect_is_not_broken(): void {
+		$classifier = new Classifier();
+		$this->assertSame( LinkStatus::OK, $classifier->from_response( 200, array(), 'http://site.example/', 'https://www.site.example/', 1, 10 )->category );
+		$this->assertSame( LinkStatus::REDIRECT, $classifier->from_response( 200, array(), 'https://old.example/', 'https://new.example/', 1, 10 )->category );
+		$this->assertSame( LinkStatus::REDIRECT, $classifier->from_response( 200, array(), 'https://site.example/a', 'https://site.example/?p=5', 1, 10 )->category );
+	}
+
 }

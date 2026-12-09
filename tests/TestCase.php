@@ -33,6 +33,13 @@ abstract class TestCase extends \WP_UnitTestCase {
 	protected array $http_log = array();
 
 	/**
+	 * User-Agent of each logged request.
+	 *
+	 * @var string[]
+	 */
+	protected array $http_ua = array();
+
+	/**
 	 * Resets settings before each test.
 	 */
 	public function set_up(): void {
@@ -44,6 +51,7 @@ abstract class TestCase extends \WP_UnitTestCase {
 
 		$this->http_routes = array();
 		$this->http_log    = array();
+		$this->http_ua     = array();
 		add_filter( 'pre_http_request', array( $this, 'fake_http' ), 10, 3 );
 	}
 
@@ -57,6 +65,7 @@ abstract class TestCase extends \WP_UnitTestCase {
 	 */
 	public function fake_http( $pre, $args, $url ) {
 		$this->http_log[] = array( (string) $args['method'], (string) $url );
+		$this->http_ua[]  = (string) ( $args['user-agent'] ?? '' );
 		$match            = null;
 		foreach ( $this->http_routes as $prefix => $answer ) {
 			if ( 0 === strpos( $url, $prefix ) && ( null === $match || strlen( $prefix ) > strlen( $match ) ) ) {

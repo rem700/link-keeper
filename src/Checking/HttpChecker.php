@@ -68,17 +68,18 @@ final class HttpChecker {
 	 *
 	 * @param string $url      Normalized URL.
 	 * @param bool   $internal Own site: private IPs are allowed (local copies, intranets).
+	 * @param bool   $browser  Send a browser User-Agent regardless of settings.
 	 */
-	public function check( string $url, bool $internal = false ): CheckResult {
+	public function check( string $url, bool $internal = false, bool $browser = false ): CheckResult {
 		$start   = microtime( true );
 		$current = self::check_target( $url );
 		$seen    = array( $current => true );
 		$hops    = 0;
 
 		while ( true ) {
-			$response = $this->request( $current, 'HEAD', $internal );
+			$response = $this->request( $current, 'HEAD', $internal, $browser );
 			if ( $this->should_retry_with_get( $response ) ) {
-				$response = $this->request( $current, 'GET', $internal );
+				$response = $this->request( $current, 'GET', $internal, $browser );
 			}
 
 			$ms = (int) round( ( microtime( true ) - $start ) * 1000 );
@@ -98,7 +99,8 @@ final class HttpChecker {
 					return new CheckResult( LinkStatus::MANUAL, $code, 'bad_redirect', $current, $hops, $ms );
 				}
 				if ( $hops > self::MAX_HOPS || isset( $seen[ $next ] ) ) {
-					return new CheckResult( LinkStatus::BROKEN, $code, 'redirect_loop', $next, $hops, $ms );
+					// Often a cookie or consent loop that browsers get through: a human should look.
+					return new CheckResult( LinkStatus::MANUAL, $code, 'redirect_loop', $next, $hops, $ms );
 				}
 				$seen[ $next ] = true;
 				$current       = $next;
@@ -131,14 +133,15 @@ final class HttpChecker {
 	 * @param string $url      URL.
 	 * @param string $method   HEAD or GET.
 	 * @param bool   $internal Allow private IPs.
+	 * @param bool   $browser  Browser User-Agent.
 	 * @return array|\WP_Error
 	 */
-	private function request( string $url, string $method, bool $internal ) {
+	private function request( string $url, string $method, bool $internal, bool $browser = false ) {
 		$args = array(
 			'method'             => $method,
 			'timeout'            => (int) $this->options->get( 'request_timeout' ),
 			'redirection'        => 0,
-			'user-agent'         => $this->user_agent(),
+			'user-agent'         => $browser ? self::BROWSER_UA : $this->user_agent(),
 			'headers'            => array(
 				'Accept'          => 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
 				'Accept-Language' => 'en-US,en;q=0.8',
@@ -175,10 +178,17 @@ final class HttpChecker {
 	}
 
 	/**
+	 * Whether every request already uses the browser User-Agent.
+	 */
+	public function uses_browser_ua(): bool {
+		return (bool) $this->options->get( 'browser_user_agent' );
+	}
+
+	/**
 	 * User agent: honest by default, browser-like when enabled in settings.
 	 */
 	public function user_agent(): string {
-		if ( $this->options->get( 'browser_user_agent' ) ) {
+		if ( $this->uses_browser_ua() ) {
 			return self::BROWSER_UA;
 		}
 		return 'LinkKeeper/' . ( defined( 'LKEEPER_VERSION' ) ? LKEEPER_VERSION : '0' ) . ' (+https://wordpress.org/plugins/link-keeper/)';

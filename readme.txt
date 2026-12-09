@@ -30,6 +30,9 @@ Development version: stage 2 (link checking in the background). Reports are comi
 * Internal links and uploaded files are checked locally, without HTTP requests.
 * Per-domain pauses and back-off on HTTP 429; Cloudflare challenges are reported for manual review.
 * Exclusions by domain and pattern.
+* Before a link is marked broken, it is checked once more with a browser User-Agent; sites that refuse only bots are not reported as broken.
+* A deep link redirected to the site's home page is reported as broken; redirect loops go to manual review.
+* Internal links are checked locally first and do not use the per-batch request limit.
 * oEmbed URLs (a bare URL on its own line) are extracted; YouTube videos are checked via YouTube's oEmbed endpoint.
 
 = 0.1.0 =
