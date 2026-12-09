@@ -162,4 +162,20 @@ final class LinkFixerTest extends TestCase {
 		$this->assertStringContainsString( '<a href="x">t</a>', $b );
 		$this->assertStringStartsWith( '…', $a );
 	}
+
+	public function test_diff_snippet_does_not_split_cyrillic_letters(): void {
+		$tail   = ' и текстом ' . str_repeat( 'ж', 100 );
+		$before = 'абзац <a href="https://old.example/">ссылка</a>' . $tail;
+		$after  = 'абзац <a href="https://new.example/">ссылка</a>' . $tail;
+		foreach ( LinkFixer::diff_snippet( $before, $after ) as $snippet ) {
+			$this->assertTrue( mb_check_encoding( $snippet, 'UTF-8' ) );
+			$this->assertStringNotContainsString( '?', $snippet );
+		}
+
+		$long = str_repeat( 'я', 400 );
+		foreach ( LinkFixer::diff_snippet( $long . '<a href="x">t</a>' . $long, $long . 't' . $long ) as $snippet ) {
+			$this->assertTrue( mb_check_encoding( $snippet, 'UTF-8' ) );
+			$this->assertStringNotContainsString( '?', $snippet );
+		}
+	}
 }

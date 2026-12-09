@@ -393,13 +393,12 @@ final class LinkFixer {
 		$context = 60;
 		$from    = max( 0, $start - $context );
 		$cut     = static function ( string $html, int $from, int $to ) use ( $context ): string {
-			$to      = min( strlen( $html ), $to + $context );
-			$snippet = substr( $html, $from, $to - $from );
+			$to = min( strlen( $html ), $to + $context );
+			// mb_strcut() cuts by bytes but never inside a multibyte character.
+			$snippet = mb_strcut( $html, $from, $to - $from, 'UTF-8' );
 			if ( strlen( $snippet ) > 600 ) {
-				$snippet = substr( $snippet, 0, 300 ) . ' … ' . substr( $snippet, -300 );
+				$snippet = mb_strcut( $snippet, 0, 300, 'UTF-8' ) . ' … ' . mb_strcut( $snippet, strlen( $snippet ) - 300, null, 'UTF-8' );
 			}
-			// Keep valid UTF-8 after byte cuts.
-			$snippet = mb_convert_encoding( $snippet, 'UTF-8', 'UTF-8' );
 			return ( $from > 0 ? '…' : '' ) . $snippet . ( $to < strlen( $html ) ? '…' : '' );
 		};
 
