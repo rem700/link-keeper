@@ -102,4 +102,15 @@ final class ClassifierTest extends TestCase {
 		$error = new \WP_Error( 'http_request_failed', 'A valid URL was not provided.' );
 		$this->assertSame( 'blocked', Classifier::error_code( $error ) );
 	}
+
+	public function test_unresolvable_domain_rejected_by_safe_http_is_broken(): void {
+		// wp_http_validate_url() fails for hosts without DNS: that is a dead domain, not a private IP.
+		$error  = new \WP_Error( 'http_request_failed', 'A valid URL was not provided.' );
+		$result = ( new Classifier() )->from_error( $error, 'http://no-such-host.invalid/page', 0, 5 );
+		$this->assertSame( 'dns', $result->error_code );
+		$this->assertSame( LinkStatus::BROKEN, $result->category );
+
+		$private = ( new Classifier() )->from_error( $error, 'http://10.0.0.1/', 0, 5 );
+		$this->assertSame( 'blocked', $private->error_code );
+	}
 }

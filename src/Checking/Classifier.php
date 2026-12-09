@@ -61,6 +61,12 @@ final class Classifier {
 		$code  = self::error_code( $error );
 		$final = $hops > 0 ? $final_url : null;
 
+		// wp_safe_remote_*() rejects a host it cannot resolve with the same
+		// "not a valid URL" error as a private IP; a dead domain is a DNS failure.
+		if ( 'blocked' === $code && self::host_does_not_resolve( $final_url ) ) {
+			$code = 'dns';
+		}
+
 		switch ( $code ) {
 			case 'dns':
 			case 'connect':
@@ -75,6 +81,19 @@ final class Classifier {
 		}
 
 		return new CheckResult( $category, null, $code, $final, $hops, $ms );
+	}
+
+	/**
+	 * Whether the host of a URL is a name that has no DNS record.
+	 *
+	 * @param string $url URL.
+	 */
+	public static function host_does_not_resolve( string $url ): bool {
+		$host = (string) wp_parse_url( $url, PHP_URL_HOST );
+		if ( '' === $host || filter_var( trim( $host, '[]' ), FILTER_VALIDATE_IP ) ) {
+			return false;
+		}
+		return gethostbyname( $host ) === $host;
 	}
 
 	/**
