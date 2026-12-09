@@ -121,8 +121,8 @@ final class LinkRepository {
 	 * Only links that occur in at least one of the given elements are returned,
 	 * so disabling image checks in settings simply skips image-only URLs.
 	 *
-	 * @param int      $now      Unix time.
-	 * @param int      $limit    Max rows.
+	 * @param int       $now      Unix time.
+	 * @param int       $limit    Max rows.
 	 * @param string[]  $elements Allowed element names (a, img, iframe, embed).
 	 * @param bool|null $internal Only internal (true) or external (false) links; null for both.
 	 * @return array<int, array<string, mixed>>
