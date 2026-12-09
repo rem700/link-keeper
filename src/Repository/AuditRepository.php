@@ -38,9 +38,9 @@ final class AuditRepository {
 	/**
 	 * Replaces the issues of one object for the given checks.
 	 *
-	 * @param string                                          $object_type Object type (post).
-	 * @param int                                             $object_id   Object ID.
-	 * @param string[]                                        $checks      Checks that were run; other check types are left alone.
+	 * @param string                                              $object_type Object type (post).
+	 * @param int                                                 $object_id   Object ID.
+	 * @param string[]                                            $checks      Checks that were run; other check types are left alone.
 	 * @param array<int, array{check_type:string, detail:string}> $issues      Issues found now.
 	 */
 	public function replace_for_object( string $object_type, int $object_id, array $checks, array $issues ): void {
@@ -51,12 +51,12 @@ final class AuditRepository {
 
 		$wanted = array();
 		foreach ( $issues as $issue ) {
-			$detail                                                  = self::clip( $issue['detail'] );
+			$detail = self::clip( $issue['detail'] );
 			$wanted[ self::key( $issue['check_type'], $detail ) ] = array( $issue['check_type'], $detail );
 		}
 
 		$placeholders = implode( ', ', array_fill( 0, count( $checks ), '%s' ) );
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared -- own table; values prepared.
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- own table; values prepared, placeholders built from count.
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
 				"SELECT id, check_type, detail FROM {$this->table()} WHERE object_type = %s AND object_id = %d AND check_type IN ({$placeholders})",
@@ -170,7 +170,7 @@ final class AuditRepository {
 			return;
 		}
 		$placeholders = implode( ', ', array_fill( 0, count( $checks ), '%s' ) );
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared -- own table; values prepared.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- own table; values prepared, placeholders built from count.
 		$wpdb->query( $wpdb->prepare( "DELETE FROM {$this->table()} WHERE check_type IN ({$placeholders})", $checks ) );
 	}
 

@@ -101,8 +101,8 @@ final class AuditTable extends \WP_List_Table {
 	 * {@inheritDoc}
 	 */
 	public function prepare_items() {
-		$per_page = $this->get_items_per_page( 'lkeeper_per_page', 20 );
-		$result   = ( new AuditRepository() )->find(
+		$per_page    = $this->get_items_per_page( 'lkeeper_per_page', 20 );
+		$result      = ( new AuditRepository() )->find(
 			array_merge(
 				$this->filters,
 				array(
@@ -202,12 +202,20 @@ final class AuditTable extends \WP_List_Table {
 		if ( Auditor::ORPHAN === $item['check_type'] ) {
 			$actions['links'] = sprintf(
 				'<a href="%1$s">%2$s</a>',
-				esc_url( Admin::url( Admin::SLUG, array( 'tab' => 'all', 'source' => 'post:' . $id ) ) ),
+				esc_url(
+					Admin::url(
+						Admin::SLUG,
+						array(
+							'tab'    => 'all',
+							'source' => 'post:' . $id,
+						)
+					)
+				),
 				esc_html__( 'Its outgoing links', 'link-keeper' )
 			);
 		}
-		$op                = (int) $item['dismissed'] ? 'restore' : 'dismiss';
-		$actions[ $op ]    = sprintf(
+		$op             = (int) $item['dismissed'] ? 'restore' : 'dismiss';
+		$actions[ $op ] = sprintf(
 			'<a href="%1$s">%2$s</a>',
 			esc_url(
 				wp_nonce_url(

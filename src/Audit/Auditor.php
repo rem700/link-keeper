@@ -326,7 +326,7 @@ final class Auditor {
 		$skip     = array_map( 'intval', (array) apply_filters( 'lkeeper_audit_orphan_exclude', array_values( $skip ) ) );
 		$skip_sql = array() === $skip ? '' : ' AND p.ID NOT IN (' . implode( ',', $skip ) . ')';
 
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared -- own tables; values prepared, IDs are integers.
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- own tables; values prepared, IDs are integers.
 		$ids = $wpdb->get_col(
 			$wpdb->prepare(
 				"SELECT p.ID FROM {$wpdb->posts} p

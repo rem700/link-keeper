@@ -200,7 +200,7 @@ final class WeeklyDigest {
 		global $wpdb;
 		$links     = Schema::table( Schema::LINKS );
 		$instances = Schema::table( Schema::INSTANCES );
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own tables.
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own tables.
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
 				"SELECT l.url, ( SELECT i.source_id FROM {$instances} i WHERE i.link_id = l.id AND i.source_type = 'post' LIMIT 1 ) AS post_id
@@ -212,6 +212,7 @@ final class WeeklyDigest {
 			),
 			ARRAY_A
 		);
+		// phpcs:enable
 		$out = array();
 		foreach ( (array) $rows as $row ) {
 			$out[] = array(
