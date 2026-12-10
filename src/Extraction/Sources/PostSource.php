@@ -74,4 +74,52 @@ final class PostSource implements Source {
 		$url = get_permalink( $id );
 		return is_string( $url ) && '' !== $url ? $url : home_url( '/' );
 	}
+
+	/**
+	 * Post content for editing.
+	 *
+	 * @param int $id Post ID.
+	 * @return array{html:string, base:string, title:string, edit_url:string, version:string}|null
+	 */
+	public function load( int $id ): ?array {
+		clean_post_cache( $id );
+		$post = get_post( $id );
+		if ( ! $post instanceof \WP_Post ) {
+			return null;
+		}
+		$permalink = get_permalink( $post );
+		return array(
+			'html'     => (string) $post->post_content,
+			'base'     => is_string( $permalink ) ? $permalink : home_url( '/' ),
+			'title'    => '' !== $post->post_title ? $post->post_title : '#' . $id,
+			'edit_url' => (string) get_edit_post_link( $id, 'raw' ),
+			'version'  => (string) $post->post_modified_gmt,
+		);
+	}
+
+	/**
+	 * Saves the post (with a revision) unless it was modified since load().
+	 *
+	 * @param int    $id      Post ID.
+	 * @param string $html    New content.
+	 * @param string $version post_modified_gmt read by load().
+	 */
+	public function save( int $id, string $html, string $version ): ?string {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- must bypass the object cache to see a concurrent edit.
+		$current = (string) $wpdb->get_var( $wpdb->prepare( "SELECT post_modified_gmt FROM {$wpdb->posts} WHERE ID = %d", $id ) );
+		if ( $current !== $version ) {
+			return 'changed_meanwhile';
+		}
+		$result = wp_update_post(
+			wp_slash(
+				array(
+					'ID'           => $id,
+					'post_content' => $html,
+				)
+			),
+			true
+		);
+		return is_wp_error( $result ) ? 'save_failed' : null;
+	}
 }
