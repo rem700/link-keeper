@@ -49,7 +49,7 @@ final class WeeklyDigest {
 	 * Hooks.
 	 */
 	public function register_hooks(): void {
-		add_action( self::HOOK, array( $this, 'maybe_send' ) );
+		add_action( self::HOOK, array( $this, 'run' ) );
 		add_action( 'admin_init', array( self::class, 'ensure_scheduled' ) );
 	}
 
@@ -75,6 +75,13 @@ final class WeeklyDigest {
 	public function recipient(): string {
 		$to = (string) $this->options->get( 'email_to' );
 		return is_email( $to ) ? $to : (string) get_option( 'admin_email' );
+	}
+
+	/**
+	 * Cron callback (actions must not return a value).
+	 */
+	public function run(): void {
+		$this->maybe_send();
 	}
 
 	/**

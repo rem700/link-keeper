@@ -21,12 +21,12 @@ final class Classifier {
 	/**
 	 * Classifies a final (non-redirect) HTTP response.
 	 *
-	 * @param int    $code         HTTP status.
-	 * @param array  $headers      Lower-case header name => value.
-	 * @param string $original_url URL that was checked.
-	 * @param string $final_url    URL that answered.
-	 * @param int    $hops         Redirects followed.
-	 * @param int    $ms           Elapsed milliseconds.
+	 * @param int                  $code         HTTP status.
+	 * @param array<string, mixed> $headers Lower-case header name => value.
+	 * @param string               $original_url URL that was checked.
+	 * @param string               $final_url    URL that answered.
+	 * @param int                  $hops         Redirects followed.
+	 * @param int                  $ms           Elapsed milliseconds.
 	 */
 	public function from_response( int $code, array $headers, string $original_url, string $final_url, int $hops, int $ms ): CheckResult {
 		$final = $hops > 0 ? $final_url : null;
@@ -151,8 +151,8 @@ final class Classifier {
 	/**
 	 * Cloudflare (and similar) bot challenge instead of the real page.
 	 *
-	 * @param int   $code    HTTP status.
-	 * @param array $headers Lower-case headers.
+	 * @param int                  $code    HTTP status.
+	 * @param array<string, mixed> $headers Lower-case headers.
 	 */
 	public function is_cloudflare_challenge( int $code, array $headers ): bool {
 		if ( isset( $headers['cf-mitigated'] ) && false !== stripos( (string) $headers['cf-mitigated'], 'challenge' ) ) {

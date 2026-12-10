@@ -95,6 +95,14 @@ Coding standards (WordPress Coding Standards + PHPCompatibilityWP):
 npx @wordpress/env run cli --env-cwd=wp-content/plugins/link-keeper vendor/bin/phpcs
 ```
 
+Static analysis (PHPStan, level 6, with WordPress stubs):
+
+```bash
+npx @wordpress/env run cli --env-cwd=wp-content/plugins/link-keeper composer analyse
+```
+
+GitHub Actions runs all three on every pull request: phpcs and PHPStan, then PHPUnit on PHP 8.0 + WordPress 6.9 and on PHP 8.3 + the latest WordPress.
+
 ### Checking it by hand
 
 With no admin screens yet, results are inspected with WP-CLI and SQL:

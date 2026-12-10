@@ -165,7 +165,7 @@ final class HttpChecker {
 	 * @param bool       $internal Allow private IPs.
 	 * @param bool       $browser  Browser User-Agent.
 	 * @param float|null $deadline Deadline or null.
-	 * @return array|\WP_Error|null Null when there is no time left, or when a capped
+	 * @return array<string, mixed>|\WP_Error|null Null when there is no time left, or when a capped
 	 *                              request timed out (the link may be fine, only our time ran out).
 	 */
 	private function timed_request( string $url, string $method, bool $internal, bool $browser, ?float $deadline ) {
@@ -194,7 +194,7 @@ final class HttpChecker {
 	 * @param bool   $internal Allow private IPs.
 	 * @param bool   $browser  Browser User-Agent.
 	 * @param int    $timeout  Seconds.
-	 * @return array|\WP_Error
+	 * @return array<string, mixed>|\WP_Error
 	 */
 	private function request( string $url, string $method, bool $internal, bool $browser, int $timeout ) {
 		$args = array(
@@ -227,7 +227,7 @@ final class HttpChecker {
 	/**
 	 * Whether a HEAD answer should be confirmed with GET.
 	 *
-	 * @param array|\WP_Error $response Response.
+	 * @param array<string, mixed>|\WP_Error $response Response.
 	 */
 	private function should_retry_with_get( $response ): bool {
 		if ( is_wp_error( $response ) ) {
@@ -257,7 +257,7 @@ final class HttpChecker {
 	/**
 	 * Lower-case header array.
 	 *
-	 * @param array $response Response.
+	 * @param array<string, mixed> $response Response.
 	 * @return array<string, string|string[]>
 	 */
 	private static function headers( array $response ): array {
