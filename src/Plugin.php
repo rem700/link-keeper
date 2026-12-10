@@ -7,6 +7,7 @@
 
 namespace LinkKeeper;
 
+use LinkKeeper\Abilities\Abilities;
 use LinkKeeper\Admin\Admin;
 use LinkKeeper\Audit\Auditor;
 use LinkKeeper\Checking\LinkChecker;
@@ -126,6 +127,11 @@ final class Plugin {
 		$this->scheduler->register_hooks();
 		$this->auditor->register_hooks();
 		$this->digest->register_hooks();
+		( new Abilities( $this ) )->register_hooks();
+
+		if ( defined( 'WP_CLI' ) && WP_CLI && class_exists( '\WP_CLI' ) ) {
+			\WP_CLI::add_command( 'link-keeper', Cli\Command::class );
+		}
 
 		if ( is_admin() ) {
 			( new Admin( $this ) )->register_hooks();

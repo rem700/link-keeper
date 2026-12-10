@@ -12,40 +12,76 @@ msgstr ""
 "X-Domain: link-keeper\n"
 
 #. Plugin Name of the plugin
-#: src/Admin/Admin.php:129 src/Admin/Admin.php:130 link-keeper.php
+#: src/Abilities/Abilities.php:64 src/Admin/Admin.php:131 src/Admin/Admin.php:132 link-keeper.php
 msgid "Link Keeper"
 msgstr "Link Keeper"
 
-#: src/Admin/Admin.php:137 src/Admin/ReportPage.php:268 src/Admin/ReportPage.php:353
+#: src/Abilities/Abilities.php:65
+msgid "Broken links and content audit of this site."
+msgstr "Битые ссылки и аудит содержимого этого сайта."
+
+#: src/Abilities/Abilities.php:107
+msgid "Get link scan status"
+msgstr "Состояние проверки ссылок"
+
+#: src/Abilities/Abilities.php:108
+msgid "Counts of links by status, open content audit issues by check, and the state of the background queue."
+msgstr "Число ссылок по статусам, открытые проблемы аудита по проверкам и состояние фоновой очереди."
+
+#: src/Abilities/Abilities.php:122
+msgid "List checked links"
+msgstr "Список проверенных ссылок"
+
+#: src/Abilities/Abilities.php:123
+msgid "Links found in posts with their check status, reason and the posts that use them. A link is reported broken only after a repeated failed check."
+msgstr "Ссылки из записей со статусом проверки, причиной и записями, где они используются. Ссылка считается битой только после повторной неудачной проверки."
+
+#: src/Abilities/Abilities.php:171
+msgid "List content audit issues"
+msgstr "Список проблем аудита содержимого"
+
+#: src/Abilities/Abilities.php:172
+msgid "Posts with images without alt text, no featured image, no meta description, or no internal links pointing to them (orphans). Hidden issues are not included."
+msgstr "Записи с изображениями без alt, без изображения записи, без мета-описания или без внутренних ссылок на них (сироты). Скрытые проблемы не включаются."
+
+#: src/Abilities/Abilities.php:210
+msgid "Recheck links now"
+msgstr "Перепроверить ссылки сейчас"
+
+#: src/Abilities/Abilities.php:211
+msgid "Checks the given links right away (up to 15 seconds); the rest are checked in the background. Does not change any content."
+msgstr "Сразу проверяет указанные ссылки (до 15 секунд), остальные проверяются в фоне. Содержимое не меняется."
+
+#: src/Admin/Admin.php:139 src/Admin/ReportPage.php:304 src/Admin/ReportPage.php:407
 msgid "Link report"
 msgstr "Отчёт о ссылках"
 
-#: src/Admin/Admin.php:139 src/Admin/AuditPage.php:129 src/Admin/SettingsPage.php:169
+#: src/Admin/Admin.php:141 src/Admin/AuditPage.php:135 src/Admin/SettingsPage.php:169
 msgid "Content audit"
 msgstr "Аудит контента"
 
-#: src/Admin/Admin.php:141 src/Admin/StatusPage.php:131
+#: src/Admin/Admin.php:143 src/Admin/StatusPage.php:131
 msgid "Scan status"
 msgstr "Состояние проверки"
 
-#: src/Admin/Admin.php:141 src/Admin/ReportPage.php:318 src/Admin/ReportTable.php:96
+#: src/Admin/Admin.php:143 src/Admin/ReportPage.php:371 src/Admin/ReportTable.php:96
 msgid "Status"
 msgstr "Состояние"
 
-#: src/Admin/Admin.php:142 src/Admin/SettingsPage.php:125
+#: src/Admin/Admin.php:144 src/Admin/SettingsPage.php:125
 msgid "Link Keeper settings"
 msgstr "Настройки Link Keeper"
 
-#: src/Admin/Admin.php:142 src/Admin/Admin.php:168
+#: src/Admin/Admin.php:144 src/Admin/Admin.php:170
 msgid "Settings"
 msgstr "Настройки"
 
-#: src/Admin/Admin.php:189
+#: src/Admin/Admin.php:191
 msgid "Sorry, you are not allowed to do that."
 msgstr "Извините, у вас нет прав на это действие."
 
 #. translators: %d: number of links.
-#: src/Admin/Admin.php:211
+#: src/Admin/Admin.php:213
 #, php-format
 msgid "%d link checked."
 msgid_plural "%d links checked."
@@ -54,7 +90,7 @@ msgstr[1] "%d ссылки проверены."
 msgstr[2] "%d ссылок проверено."
 
 #. translators: %d: number of links.
-#: src/Admin/Admin.php:214
+#: src/Admin/Admin.php:216
 #, php-format
 msgid "%d more will be checked in the background."
 msgid_plural "%d more will be checked in the background."
@@ -63,7 +99,7 @@ msgstr[1] "Остальные (%d) будут проверены в фоне."
 msgstr[2] "Остальные (%d) будут проверены в фоне."
 
 #. translators: %d: number of links.
-#: src/Admin/Admin.php:219
+#: src/Admin/Admin.php:221
 #, php-format
 msgid "%d link ignored."
 msgid_plural "%d links ignored."
@@ -72,7 +108,7 @@ msgstr[1] "%d ссылки игнорируются."
 msgstr[2] "%d ссылок игнорируются."
 
 #. translators: %d: number of links.
-#: src/Admin/Admin.php:223
+#: src/Admin/Admin.php:225
 #, php-format
 msgid "%d link returned to checking."
 msgid_plural "%d links returned to checking."
@@ -81,7 +117,7 @@ msgstr[1] "%d ссылки снова проверяются."
 msgstr[2] "%d ссылок снова проверяются."
 
 #. translators: %d: number of posts.
-#: src/Admin/Admin.php:227
+#: src/Admin/Admin.php:229
 #, php-format
 msgid "%d post updated. A revision was saved."
 msgid_plural "%d posts updated. Revisions were saved."
@@ -90,7 +126,7 @@ msgstr[1] "%d записи обновлены, сохранены редакци
 msgstr[2] "%d записей обновлено, сохранены редакции."
 
 #. translators: %d: number of posts.
-#: src/Admin/Admin.php:231
+#: src/Admin/Admin.php:233
 #, php-format
 msgid "%d post was not changed."
 msgid_plural "%d posts were not changed."
@@ -98,22 +134,22 @@ msgstr[0] "%d запись не изменена."
 msgstr[1] "%d записи не изменены."
 msgstr[2] "%d записей не изменено."
 
-#: src/Admin/Admin.php:236 src/Admin/ReportPage.php:354
+#: src/Admin/Admin.php:238 src/Admin/ReportPage.php:408
 msgid "Nothing selected."
 msgstr "Ничего не выбрано."
 
 #. translators: 1: number of posts indexed, 2: number of links checked.
-#: src/Admin/Admin.php:240
+#: src/Admin/Admin.php:242
 #, php-format
 msgid "Run finished: %1$d posts indexed, %2$d links checked."
 msgstr "Готово: просканировано записей — %1$d, проверено ссылок — %2$d."
 
-#: src/Admin/Admin.php:244
+#: src/Admin/Admin.php:246
 msgid "A background run is in progress or scanning is paused. Try again in a minute."
 msgstr "Сейчас идёт фоновая проверка или проверка приостановлена. Попробуйте через минуту."
 
 #. translators: %d: number of posts.
-#: src/Admin/Admin.php:248
+#: src/Admin/Admin.php:250
 #, php-format
 msgid "%d post queued for a full rescan."
 msgid_plural "%d posts queued for a full rescan."
@@ -122,7 +158,7 @@ msgstr[1] "%d записи поставлены в очередь на пере�
 msgstr[2] "%d записей поставлено в очередь на пересканирование."
 
 #. translators: %d: number of links.
-#: src/Admin/Admin.php:252
+#: src/Admin/Admin.php:254
 #, php-format
 msgid "%d link queued for checking."
 msgid_plural "%d links queued for checking."
@@ -130,16 +166,16 @@ msgstr[0] "%d ссылка поставлена в очередь на пров�
 msgstr[1] "%d ссылки поставлены в очередь на проверку."
 msgstr[2] "%d ссылок поставлено в очередь на проверку."
 
-#: src/Admin/Admin.php:255
+#: src/Admin/Admin.php:257
 msgid "Scanning paused."
 msgstr "Проверка приостановлена."
 
-#: src/Admin/Admin.php:258
+#: src/Admin/Admin.php:260
 msgid "Scanning resumed."
 msgstr "Проверка возобновлена."
 
 #. translators: %d: number of issues.
-#: src/Admin/Admin.php:262
+#: src/Admin/Admin.php:264
 #, php-format
 msgid "%d issue hidden."
 msgid_plural "%d issues hidden."
@@ -148,7 +184,7 @@ msgstr[1] "%d проблемы скрыты."
 msgstr[2] "%d проблем скрыто."
 
 #. translators: %d: number of issues.
-#: src/Admin/Admin.php:266
+#: src/Admin/Admin.php:268
 #, php-format
 msgid "%d issue shown again."
 msgid_plural "%d issues shown again."
@@ -156,33 +192,49 @@ msgstr[0] "%d проблема снова показана."
 msgstr[1] "%d проблемы снова показаны."
 msgstr[2] "%d проблем снова показано."
 
-#: src/Admin/Admin.php:270
+#: src/Admin/Admin.php:271
+msgid "A saved copy was found in the Web Archive. Check it, then apply the replacement below."
+msgstr "В Web Archive найдена сохранённая копия. Проверьте её, затем примените замену ниже."
+
+#: src/Admin/Admin.php:275
+msgid "The Web Archive has no saved copy of this URL."
+msgstr "В Web Archive нет сохранённой копии этого адреса."
+
+#: src/Admin/Admin.php:279
+msgid "The Web Archive could not be reached. Try again later."
+msgstr "Не удалось связаться с Web Archive. Попробуйте позже."
+
+#: src/Admin/Admin.php:283
 msgid "Summary email sent."
 msgstr "Письмо со сводкой отправлено."
 
-#: src/Admin/Admin.php:270
+#: src/Admin/Admin.php:283
 msgid "The summary email could not be sent. Check that this site can send email."
 msgstr "Не удалось отправить письмо со сводкой. Проверьте, что сайт умеет отправлять почту."
 
-#: src/Admin/AuditPage.php:133
+#: src/Admin/AuditPage.php:139
 msgid "Content is still being scanned in the background, so these numbers are not final yet."
 msgstr "Контент ещё сканируется в фоне, поэтому цифры пока не окончательные."
 
-#: src/Admin/AuditPage.php:137
+#: src/Admin/AuditPage.php:143
 msgid "No supported SEO plugin (Yoast SEO, Rank Math, SEOPress, All in One SEO) is active, so meta descriptions are not checked."
 msgstr "Не найден поддерживаемый SEO-плагин (Yoast SEO, Rank Math, SEOPress, All in One SEO), поэтому мета-описания не проверяются."
 
+#: src/Admin/AuditPage.php:159 src/Admin/ReportPage.php:339
+msgid "Download CSV"
+msgstr "Скачать CSV"
+
 #. translators: %s: SEO plugin name.
-#: src/Admin/AuditPage.php:144
+#: src/Admin/AuditPage.php:164
 #, php-format
 msgid "Read from %s."
 msgstr "Данные из %s."
 
-#: src/Admin/AuditPage.php:153
+#: src/Admin/AuditPage.php:173
 msgid "Search"
 msgstr "Поиск"
 
-#: src/Admin/AuditTable.php:80 src/Admin/ReportPage.php:453
+#: src/Admin/AuditTable.php:80 src/Admin/ReportPage.php:507
 msgid "Post"
 msgstr "Запись"
 
@@ -198,11 +250,11 @@ msgstr "Тип записи"
 msgid "Date"
 msgstr "Дата"
 
-#: src/Admin/AuditTable.php:95 src/Admin/AuditTable.php:225
+#: src/Admin/AuditTable.php:95 src/Admin/AuditTable.php:234
 msgid "Show again"
 msgstr "Показать снова"
 
-#: src/Admin/AuditTable.php:97 src/Admin/AuditTable.php:225
+#: src/Admin/AuditTable.php:97 src/Admin/AuditTable.php:234
 msgid "Hide"
 msgstr "Скрыть"
 
@@ -226,7 +278,7 @@ msgstr "Изменить"
 msgid "View"
 msgstr "Открыть"
 
-#: src/Admin/AuditTable.php:206
+#: src/Admin/AuditTable.php:214
 msgid "Its outgoing links"
 msgstr "Исходящие ссылки записи"
 
@@ -491,29 +543,29 @@ msgid "Issues you chose not to see. They come back here as long as they still ex
 msgstr "Проблемы, которые вы скрыли. Они остаются здесь, пока проблема существует."
 
 #. translators: %s: search query.
-#: src/Admin/ReportPage.php:271
+#: src/Admin/ReportPage.php:307
 #, php-format
 msgid "Search results for: %s"
 msgstr "Результаты поиска: %s"
 
-#: src/Admin/ReportPage.php:283
+#: src/Admin/ReportPage.php:319
 msgid "Show all posts"
 msgstr "Показать все записи"
 
-#: src/Admin/ReportPage.php:291
+#: src/Admin/ReportPage.php:344
 msgid "Search URLs"
 msgstr "Искать URL"
 
-#: src/Admin/ReportPage.php:304
+#: src/Admin/ReportPage.php:357
 msgid "Scanning is paused."
 msgstr "Проверка приостановлена."
 
-#: src/Admin/ReportPage.php:306
+#: src/Admin/ReportPage.php:359
 msgid "Open status"
 msgstr "Открыть состояние"
 
 #. translators: %s: number of links.
-#: src/Admin/ReportPage.php:316
+#: src/Admin/ReportPage.php:369
 #, php-format
 msgid "%s link is waiting for its first check."
 msgid_plural "%s links are waiting for their first check."
@@ -522,75 +574,75 @@ msgstr[1] "%s ссылки ждут первой проверки."
 msgstr[2] "%s ссылок ждут первой проверки."
 
 #. translators: %s: post title.
-#: src/Admin/ReportPage.php:333
+#: src/Admin/ReportPage.php:386
 #, php-format
 msgid "Links in “%s”."
 msgstr "Ссылки в «%s»."
 
 #. translators: %d: comment ID.
-#: src/Admin/ReportPage.php:336
+#: src/Admin/ReportPage.php:389
 #, php-format
 msgid "Links in comment #%d."
 msgstr "Ссылки в комментарии #%d."
 
-#: src/Admin/ReportPage.php:354 src/Admin/ReportPage.php:401
+#: src/Admin/ReportPage.php:408 src/Admin/ReportPage.php:455
 msgid "Back to the report"
 msgstr "Вернуться к отчёту"
 
-#: src/Admin/ReportPage.php:359
+#: src/Admin/ReportPage.php:413
 msgid "Remove links, keep the text"
 msgstr "Удалить ссылки, сохранить текст"
 
-#: src/Admin/ReportPage.php:360 src/Admin/ReportTable.php:293
+#: src/Admin/ReportPage.php:414 src/Admin/ReportTable.php:293
 msgid "Replace URL"
 msgstr "Заменить URL"
 
-#: src/Admin/ReportPage.php:361
+#: src/Admin/ReportPage.php:415
 msgid "Use the final URL of the redirect"
 msgstr "Использовать конечный URL редиректа"
 
-#: src/Admin/ReportPage.php:386 src/Admin/ReportPage.php:414
+#: src/Admin/ReportPage.php:440 src/Admin/ReportPage.php:468
 msgid "Cancel"
 msgstr "Отмена"
 
-#: src/Admin/ReportPage.php:400
+#: src/Admin/ReportPage.php:454
 msgid "Nothing can be changed automatically. Use the edit links above to fix these places by hand."
 msgstr "Автоматически ничего изменить нельзя. Исправьте эти места вручную по ссылкам выше."
 
-#: src/Admin/ReportPage.php:405
+#: src/Admin/ReportPage.php:459
 msgid "Each post is saved with a revision, so the change can be undone from the editor. Comments have no revisions."
 msgstr "Для каждой записи сохраняется редакция, поэтому изменение можно отменить в редакторе. У комментариев редакций нет."
 
-#: src/Admin/ReportPage.php:413
+#: src/Admin/ReportPage.php:467
 msgid "Apply changes"
 msgstr "Применить изменения"
 
-#: src/Admin/ReportPage.php:431
+#: src/Admin/ReportPage.php:485
 msgid "New URL"
 msgstr "Новый URL"
 
-#: src/Admin/ReportPage.php:433
+#: src/Admin/ReportPage.php:487
 msgid "Preview"
 msgstr "Предпросмотр"
 
-#: src/Admin/ReportPage.php:436
+#: src/Admin/ReportPage.php:490
 msgid "Enter a full URL starting with http:// or https://, or a path starting with /."
 msgstr "Введите полный URL, начинающийся с http:// или https://, или путь, начинающийся с /."
 
-#: src/Admin/ReportPage.php:448
+#: src/Admin/ReportPage.php:502
 msgid "These links are not used in any post or comment anymore."
 msgstr "Эти ссылки больше не используются ни в записях, ни в комментариях."
 
-#: src/Admin/ReportPage.php:454
+#: src/Admin/ReportPage.php:508
 msgid "Before"
 msgstr "До"
 
-#: src/Admin/ReportPage.php:455
+#: src/Admin/ReportPage.php:509
 msgid "After"
 msgstr "После"
 
 #. translators: %d: number of changes.
-#: src/Admin/ReportPage.php:478
+#: src/Admin/ReportPage.php:532
 #, php-format
 msgid "%d change"
 msgid_plural "%d changes"
@@ -674,18 +726,26 @@ msgstr "Перепроверить"
 msgid "Remove link"
 msgstr "Удалить ссылку"
 
-#: src/Admin/ReportTable.php:295
+#: src/Admin/ReportTable.php:309
+msgid "Sends this URL to archive.org to find a saved copy"
+msgstr "Отправляет этот адрес на archive.org, чтобы найти сохранённую копию"
+
+#: src/Admin/ReportTable.php:310
+msgid "Find in Web Archive"
+msgstr "Найти в Web Archive"
+
+#: src/Admin/ReportTable.php:314
 msgid "Use final URL"
 msgstr "Использовать конечный URL"
 
 #. translators: %s: time, e.g. "5 hours".
-#: src/Admin/ReportTable.php:320
+#: src/Admin/ReportTable.php:339
 #, php-format
 msgid "Time to next check: %s"
 msgstr "До следующей проверки: %s"
 
 #. translators: %d: number of other posts.
-#: src/Admin/ReportTable.php:355
+#: src/Admin/ReportTable.php:374
 #, php-format
 msgid "and %d more"
 msgid_plural "and %d more"
@@ -694,18 +754,18 @@ msgstr[1] "и ещё %d"
 msgstr[2] "и ещё %d"
 
 #. translators: %s: time difference, e.g. "5 mins".
-#: src/Admin/ReportTable.php:374
+#: src/Admin/ReportTable.php:393
 #, php-format
 msgid "%s ago"
 msgstr "%s назад"
 
 #. translators: %s: post title.
-#: src/Admin/ReportTable.php:399 src/Fixing/LinkFixer.php:301
+#: src/Admin/ReportTable.php:418 src/Fixing/LinkFixer.php:301
 #, php-format
 msgid "Comment on “%s”"
 msgstr "Комментарий к «%s»"
 
-#: src/Admin/ReportTable.php:408
+#: src/Admin/ReportTable.php:427
 msgid "All links in this post"
 msgstr "Все ссылки в этой записи"
 
@@ -1019,7 +1079,7 @@ msgstr[2] "[%1$s] %2$s ссылок нужно проверить вручную
 msgid "[%s] No broken links this week"
 msgstr "[%s] На этой неделе битых ссылок нет"
 
-#: src/Plugin.php:205
+#: src/Plugin.php:211
 msgid "Link Keeper could not update its database tables. Scanning is paused; your content and data are safe. Please contact support with the message below."
 msgstr "Link Keeper не смог обновить свои таблицы в базе данных. Проверка приостановлена, ваш контент и данные в безопасности. Сообщите в поддержку текст ниже."
 

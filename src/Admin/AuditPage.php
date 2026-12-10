@@ -144,6 +144,20 @@ final class AuditPage {
 		}
 
 		$table->views();
+		printf(
+			'<p class="lkeeper-export"><a class="button" href="%1$s">%2$s</a></p>',
+			esc_url(
+				CsvExport::url(
+					'audit',
+					array(
+						'check'     => $filters['check'],
+						'post_type' => $filters['post_type'],
+						's'         => $filters['search'],
+					)
+				)
+			),
+			esc_html__( 'Download CSV', 'link-keeper' )
+		);
 		$help = Labels::audit_help( $filters['check'] );
 		if ( Auditor::NO_META === $filters['check'] && '' !== $provider ) {
 			/* translators: %s: SEO plugin name. */

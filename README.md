@@ -4,7 +4,7 @@ A free, fully local broken link checker and content audit for WordPress.
 
 Link Keeper finds broken links, redirects and problem URLs in your posts, pages and custom post types, and flags basic content issues. Everything runs on your own server: no accounts, no cloud scanner, no telemetry. It is meant as a lightweight alternative to Broken Link Checker.
 
-> **Status: in development.** Link extraction (stage 1), link checking (stage 2) the admin link report with link fixing (stage 3) and the content audit with a weekly email (stage 4) are done. The plugin is not on WordPress.org yet. Do not use it on a production site.
+> **Status: in development.** Link extraction (stage 1), link checking (stage 2) the admin link report with link fixing (stage 3) the content audit with a weekly email (stage 4) and the tools stage with Wayback, Abilities API, WP-CLI and CSV (stage 5) are done. The plugin is not on WordPress.org yet. Do not use it on a production site.
 
 ## Principles
 
@@ -41,7 +41,7 @@ Link Keeper finds broken links, redirects and problem URLs in your posts, pages 
 | 2 | HTTP checking, link state machine, queue | Done |
 | 3 | Admin link report and content editing | Done |
 | 4 | Content audit and email summary | Done |
-| 5 | Wayback, Abilities API, WP-CLI, CSV export | Planned |
+| 5 | Wayback, Abilities API, WP-CLI, CSV export | Done |
 
 ## Requirements
 
