@@ -8,6 +8,7 @@
 namespace LinkKeeper\Checking;
 
 use LinkKeeper\Settings\Options;
+use LinkKeeper\Support\Time;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -95,9 +96,9 @@ final class StateMachine {
 			'redirect_hops'   => min( 255, $result->hops ),
 			'response_ms'     => $result->response_ms,
 			'check_count'     => (int) ( $link['check_count'] ?? 0 ) + 1,
-			'last_checked_at' => self::time( $now ),
+			'last_checked_at' => Time::mysql( $now ),
 			'claimed_until'   => null,
-			'updated_at'      => self::time( $now ),
+			'updated_at'      => Time::mysql( $now ),
 		);
 
 		if ( $result->is_success() ) {
@@ -107,13 +108,13 @@ final class StateMachine {
 					'status'          => $result->category,
 					'fail_count'      => 0,
 					'first_failed_at' => null,
-					'next_check_at'   => self::time( $now + $this->ok_interval ),
+					'next_check_at'   => Time::mysql( $now + $this->ok_interval ),
 				)
 			);
 		}
 
 		$fails = min( 255, (int) ( $link['fail_count'] ?? 0 ) + 1 );
-		$first = ! empty( $link['first_failed_at'] ) ? (string) $link['first_failed_at'] : self::time( $now );
+		$first = ! empty( $link['first_failed_at'] ) ? (string) $link['first_failed_at'] : Time::mysql( $now );
 
 		if ( $result->definitive || $fails >= $this->attempts ) {
 			$status = $result->category;
@@ -129,7 +130,7 @@ final class StateMachine {
 				'status'          => $status,
 				'fail_count'      => $fails,
 				'first_failed_at' => $first,
-				'next_check_at'   => self::time( $next ),
+				'next_check_at'   => Time::mysql( $next ),
 			)
 		);
 	}
@@ -143,14 +144,5 @@ final class StateMachine {
 	public function is_final_failure( array $link, CheckResult $result ): bool {
 		return ! $result->is_success()
 			&& ( $result->definitive || (int) ( $link['fail_count'] ?? 0 ) + 1 >= $this->attempts );
-	}
-
-	/**
-	 * MySQL UTC datetime.
-	 *
-	 * @param int $timestamp Unix time.
-	 */
-	public static function time( int $timestamp ): string {
-		return gmdate( 'Y-m-d H:i:s', $timestamp );
 	}
 }

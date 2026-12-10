@@ -15,6 +15,7 @@ use LinkKeeper\Database\Schema;
 use LinkKeeper\Repository\AuditRepository;
 use LinkKeeper\Repository\LinkRepository;
 use LinkKeeper\Settings\Options;
+use LinkKeeper\Support\Time;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -214,7 +215,7 @@ final class WeeklyDigest {
 				FROM {$links} l WHERE l.status = %s AND ( l.first_failed_at IS NULL OR l.first_failed_at >= %s )
 				ORDER BY l.first_failed_at DESC LIMIT %d",
 				LinkStatus::BROKEN,
-				gmdate( 'Y-m-d H:i:s', $since ),
+				Time::mysql( $since ),
 				self::LIST_LIMIT
 			),
 			ARRAY_A

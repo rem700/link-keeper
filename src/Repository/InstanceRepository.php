@@ -14,16 +14,12 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Occurrences of links in posts and comments.
  */
-final class InstanceRepository {
+final class InstanceRepository extends Repository {
+
+	protected const TABLE = Schema::INSTANCES;
+
 
 	private const INSERT_CHUNK = 100;
-
-	/**
-	 * Table name.
-	 */
-	private function table(): string {
-		return Schema::table( Schema::INSTANCES );
-	}
 
 	/**
 	 * Replaces all occurrences for one source.
@@ -143,11 +139,11 @@ final class InstanceRepository {
 	 */
 	public function for_links( array $link_ids ): array {
 		global $wpdb;
-		$link_ids = array_values( array_filter( array_map( 'intval', $link_ids ) ) );
+		$link_ids = self::ids( $link_ids );
 		if ( array() === $link_ids ) {
 			return array();
 		}
-		$placeholders = implode( ', ', array_fill( 0, count( $link_ids ), '%d' ) );
+		$placeholders = self::placeholders( $link_ids, '%d' );
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- own table, placeholders built above.
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(

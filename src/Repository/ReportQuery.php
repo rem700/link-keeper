@@ -15,7 +15,10 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Builds the report query. All user input is whitelisted or prepared.
  */
-final class ReportQuery {
+final class ReportQuery extends Repository {
+
+	protected const TABLE = Schema::LINKS;
+
 
 	public const ELEMENTS = array( 'a', 'img', 'iframe', 'embed' );
 
@@ -81,7 +84,7 @@ final class ReportQuery {
 		$tab      = isset( $tabs[ $args['tab'] ?? '' ] ) ? (string) $args['tab'] : 'problems';
 		$statuses = $tabs[ $tab ];
 		if ( array() !== $statuses ) {
-			$where[] = 'l.status IN (' . implode( ', ', array_fill( 0, count( $statuses ), '%s' ) ) . ')';
+			$where[] = 'l.status IN (' . self::placeholders( $statuses ) . ')';
 			$params  = array_merge( $params, $statuses );
 		}
 
@@ -148,17 +151,5 @@ final class ReportQuery {
 			'items' => is_array( $items ) ? $items : array(),
 			'total' => $total,
 		);
-	}
-
-	/**
-	 * Prepares only when there are parameters (prepare() warns otherwise).
-	 *
-	 * @param string            $sql    SQL.
-	 * @param array<int, mixed> $params Parameters.
-	 */
-	private static function prepare( string $sql, array $params ): string {
-		global $wpdb;
-		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- placeholders are built in find().
-		return array() === $params ? $sql : (string) $wpdb->prepare( $sql, $params );
 	}
 }

@@ -7,6 +7,7 @@
 
 namespace LinkKeeper\Repository;
 
+use LinkKeeper\Checking\LinkStatus;
 use LinkKeeper\Database\Schema;
 use LinkKeeper\Extraction\UrlNormalizer;
 
@@ -15,14 +16,10 @@ defined( 'ABSPATH' ) || exit;
 /**
  * One row per normalized URL; check results are stored here (stage 2).
  */
-final class LinkRepository {
+final class LinkRepository extends Repository {
 
-	/**
-	 * Table name.
-	 */
-	private function table(): string {
-		return Schema::table( Schema::LINKS );
-	}
+	protected const TABLE = Schema::LINKS;
+
 
 	/**
 	 * Returns the ID of a URL, creating the row if needed.
@@ -42,7 +39,7 @@ final class LinkRepository {
 		}
 
 		$target = $is_internal ? (int) $target_resolver( $url ) : 0;
-		$now    = current_time( 'mysql', true );
+		$now    = self::time();
 
 		$suppress = $wpdb->suppress_errors( true );
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table.
@@ -54,7 +51,7 @@ final class LinkRepository {
 				'host'           => substr( $host, 0, 191 ),
 				'is_internal'    => $is_internal ? 1 : 0,
 				'target_post_id' => $target > 0 ? $target : null,
-				'status'         => 'pending',
+				'status'         => LinkStatus::PENDING,
 				'next_check_at'  => $now,
 				'created_at'     => $now,
 				'updated_at'     => $now,
@@ -132,9 +129,9 @@ final class LinkRepository {
 		if ( array() === $elements ) {
 			return array();
 		}
-		$time         = gmdate( 'Y-m-d H:i:s', $now );
+		$time         = self::time( $now );
 		$instances    = Schema::table( Schema::INSTANCES );
-		$placeholders = implode( ', ', array_fill( 0, count( $elements ), '%s' ) );
+		$placeholders = self::placeholders( $elements );
 		$internal_sql = null === $internal ? '' : ( $internal ? 'AND l.is_internal = 1' : 'AND l.is_internal = 0' );
 
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- own tables, placeholders built above.
@@ -149,7 +146,7 @@ final class LinkRepository {
 				AND EXISTS ( SELECT 1 FROM {$instances} i WHERE i.link_id = l.id AND i.element IN ({$placeholders}) )
 				ORDER BY l.next_check_at ASC, l.id ASC
 				LIMIT %d",
-				array_merge( array( 'ignored', $time, $time ), $elements, array( $limit ) )
+				array_merge( array( LinkStatus::IGNORED, $time, $time ), $elements, array( $limit ) )
 			),
 			ARRAY_A
 		);
@@ -165,7 +162,7 @@ final class LinkRepository {
 	public function count_due( int $now ): int {
 		global $wpdb;
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own table.
-		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$this->table()} WHERE status <> %s AND next_check_at <= %s", 'ignored', gmdate( 'Y-m-d H:i:s', $now ) ) );
+		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$this->table()} WHERE status <> %s AND next_check_at <= %s", LinkStatus::IGNORED, self::time( $now ) ) );
 	}
 
 	/**
@@ -176,9 +173,9 @@ final class LinkRepository {
 	public function count_due_paused_host( int $now ): int {
 		global $wpdb;
 		$hosts = Schema::table( Schema::HOSTS );
-		$time  = gmdate( 'Y-m-d H:i:s', $now );
+		$time  = self::time( $now );
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own tables.
-		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$this->table()} l INNER JOIN {$hosts} h ON h.host = l.host WHERE l.status <> %s AND l.next_check_at <= %s AND h.next_allowed_at > %s", 'ignored', $time, $time ) );
+		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$this->table()} l INNER JOIN {$hosts} h ON h.host = l.host WHERE l.status <> %s AND l.next_check_at <= %s AND h.next_allowed_at > %s", LinkStatus::IGNORED, $time, $time ) );
 	}
 
 	/**
@@ -191,12 +188,12 @@ final class LinkRepository {
 	 */
 	public function claim( int $id, int $now, int $until ): bool {
 		global $wpdb;
-		$time = gmdate( 'Y-m-d H:i:s', $now );
+		$time = self::time( $now );
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table, atomic claim.
 		$updated = $wpdb->query(
 			$wpdb->prepare(
 				"UPDATE {$this->table()} SET claimed_until = %s WHERE id = %d AND ( claimed_until IS NULL OR claimed_until < %s )", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-				gmdate( 'Y-m-d H:i:s', $until ),
+				self::time( $until ),
 				$id,
 				$time
 			)
@@ -264,7 +261,7 @@ final class LinkRepository {
 	 * @return int Rows changed.
 	 */
 	public function schedule_now( array $ids ): int {
-		return $this->update_many( $ids, 'next_check_at = %s, claimed_until = NULL', array( gmdate( 'Y-m-d H:i:s', time() - 1 ) ), "status <> 'ignored'" );
+		return $this->update_many( $ids, 'next_check_at = %s, claimed_until = NULL', array( self::time( time() - 1 ) ), "status <> '" . LinkStatus::IGNORED . "'" );
 	}
 
 	/**
@@ -274,7 +271,7 @@ final class LinkRepository {
 	 * @return int Rows changed.
 	 */
 	public function ignore( array $ids ): int {
-		return $this->update_many( $ids, 'status = %s, claimed_until = NULL', array( 'ignored' ) );
+		return $this->update_many( $ids, 'status = %s, claimed_until = NULL', array( LinkStatus::IGNORED ) );
 	}
 
 	/**
@@ -284,7 +281,7 @@ final class LinkRepository {
 	 * @return int Rows changed.
 	 */
 	public function unignore( array $ids ): int {
-		return $this->update_many( $ids, 'status = %s, fail_count = 0, first_failed_at = NULL, next_check_at = %s', array( 'pending', gmdate( 'Y-m-d H:i:s', time() - 1 ) ), "status = 'ignored'" );
+		return $this->update_many( $ids, 'status = %s, fail_count = 0, first_failed_at = NULL, next_check_at = %s', array( LinkStatus::PENDING, self::time( time() - 1 ) ), "status = '" . LinkStatus::IGNORED . "'" );
 	}
 
 	/**
@@ -296,7 +293,7 @@ final class LinkRepository {
 	public function schedule_status_now( string $status ): int {
 		global $wpdb;
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own table.
-		return (int) $wpdb->query( $wpdb->prepare( "UPDATE {$this->table()} SET next_check_at = %s WHERE status = %s", gmdate( 'Y-m-d H:i:s', time() - 1 ), $status ) );
+		return (int) $wpdb->query( $wpdb->prepare( "UPDATE {$this->table()} SET next_check_at = %s WHERE status = %s", self::time( time() - 1 ), $status ) );
 	}
 
 	/**
@@ -307,7 +304,7 @@ final class LinkRepository {
 	public function schedule_all_now(): int {
 		global $wpdb;
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own table.
-		return (int) $wpdb->query( $wpdb->prepare( "UPDATE {$this->table()} SET next_check_at = %s WHERE status <> %s", gmdate( 'Y-m-d H:i:s', time() - 1 ), 'ignored' ) );
+		return (int) $wpdb->query( $wpdb->prepare( "UPDATE {$this->table()} SET next_check_at = %s WHERE status <> %s", self::time( time() - 1 ), LinkStatus::IGNORED ) );
 	}
 
 	/**
@@ -334,15 +331,15 @@ final class LinkRepository {
 	 */
 	private function update_many( array $ids, string $set, array $values, string $extra = '1=1' ): int {
 		global $wpdb;
-		$ids = array_values( array_filter( array_map( 'intval', $ids ) ) );
+		$ids = self::ids( $ids );
 		if ( array() === $ids ) {
 			return 0;
 		}
-		$placeholders = implode( ', ', array_fill( 0, count( $ids ), '%d' ) );
+		$placeholders = self::placeholders( $ids, '%d' );
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare,WordPress.DB.PreparedSQL.NotPrepared -- own table; SET and extra are fixed strings from this class, $sql comes from prepare().
 		$sql = $wpdb->prepare(
 			"UPDATE {$this->table()} SET {$set}, updated_at = %s WHERE id IN ({$placeholders}) AND {$extra}",
-			array_merge( $values, array( gmdate( 'Y-m-d H:i:s' ) ), $ids )
+			array_merge( $values, array( self::time() ), $ids )
 		);
 		return (int) $wpdb->query( $sql );
 		// phpcs:enable
