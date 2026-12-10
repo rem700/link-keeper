@@ -10,8 +10,6 @@ namespace LinkKeeper\Admin;
 use LinkKeeper\Audit\Auditor;
 use LinkKeeper\Audit\SeoMeta;
 use LinkKeeper\Plugin;
-use LinkKeeper\Repository\AuditRepository;
-use LinkKeeper\Repository\SourceRepository;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -99,7 +97,7 @@ final class AuditPage {
 		if ( in_array( $op, array( 'dismiss', 'restore' ), true ) && array() !== array_filter( $ids ) ) {
 			$args = array(
 				'lkeeper_msg' => 'dismiss' === $op ? 'dismissed' : 'restored',
-				'lkeeper_n'   => ( new AuditRepository() )->set_dismissed( $ids, 'dismiss' === $op ),
+				'lkeeper_n'   => $this->plugin->issues->set_dismissed( $ids, 'dismiss' === $op ),
 			);
 		}
 
@@ -127,7 +125,7 @@ final class AuditPage {
 			return;
 		}
 		$tabs    = $this->tabs();
-		$table   = new AuditTable( $tabs );
+		$table   = new AuditTable( $tabs, $this->plugin->issues );
 		$filters = AuditTable::current_filters( $tabs );
 		$table->prepare_items();
 
@@ -135,7 +133,7 @@ final class AuditPage {
 		echo '<h1>' . esc_html__( 'Content audit', 'link-keeper' ) . '</h1>';
 		Admin::print_notice();
 
-		if ( ( new SourceRepository() )->count_dirty() > 0 ) {
+		if ( $this->plugin->sources->count_dirty() > 0 ) {
 			echo '<div class="notice notice-info inline"><p>' . esc_html__( 'Content is still being scanned in the background, so these numbers are not final yet.', 'link-keeper' ) . '</p></div>';
 		}
 		$provider = SeoMeta::provider();

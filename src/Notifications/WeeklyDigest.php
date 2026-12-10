@@ -38,12 +38,30 @@ final class WeeklyDigest {
 	private Options $options;
 
 	/**
+	 * Links.
+	 *
+	 * @var LinkRepository
+	 */
+	private LinkRepository $links;
+
+	/**
+	 * Content audit issues.
+	 *
+	 * @var AuditRepository
+	 */
+	private AuditRepository $issues;
+
+	/**
 	 * Constructor.
 	 *
-	 * @param Options $options Settings.
+	 * @param Options              $options Settings.
+	 * @param LinkRepository|null  $links Links.
+	 * @param AuditRepository|null $issues Content audit issues.
 	 */
-	public function __construct( Options $options ) {
+	public function __construct( Options $options, ?LinkRepository $links = null, ?AuditRepository $issues = null ) {
 		$this->options = $options;
+		$this->links   = $links ?? new LinkRepository();
+		$this->issues  = $issues ?? new AuditRepository();
 	}
 
 	/**
@@ -130,7 +148,7 @@ final class WeeklyDigest {
 	 * @return array{subject:string, body:string}
 	 */
 	public function build( int $since ): array {
-		$counts  = ( new LinkRepository() )->count_by_status();
+		$counts  = $this->links->count_by_status();
 		$broken  = (int) ( $counts[ LinkStatus::BROKEN ] ?? 0 );
 		$manual  = (int) ( $counts[ LinkStatus::MANUAL ] ?? 0 ) + (int) ( $counts[ LinkStatus::TIMEOUT ] ?? 0 );
 		$total   = array_sum( $counts );
@@ -161,7 +179,7 @@ final class WeeklyDigest {
 			}
 		}
 
-		$audit  = ( new AuditRepository() )->counts();
+		$audit  = $this->issues->counts();
 		$checks = array_values( array_diff( Auditor::all_checks(), array( Auditor::ALT_EMPTY ) ) );
 		$rows   = array();
 		foreach ( $checks as $check ) {

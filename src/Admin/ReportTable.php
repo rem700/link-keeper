@@ -41,9 +41,34 @@ final class ReportTable extends \WP_List_Table {
 	private array $filters;
 
 	/**
-	 * Constructor.
+	 * Links.
+	 *
+	 * @var LinkRepository
 	 */
-	public function __construct() {
+	private LinkRepository $links;
+
+	/**
+	 * Link occurrences.
+	 *
+	 * @var InstanceRepository
+	 */
+	private InstanceRepository $instances;
+
+	/**
+	 * Report query.
+	 *
+	 * @var ReportQuery
+	 */
+	private ReportQuery $query;
+
+	/**
+	 * Constructor.
+	 *
+	 * @param LinkRepository|null     $links Links.
+	 * @param InstanceRepository|null $instances Link occurrences.
+	 * @param ReportQuery|null        $query Report query.
+	 */
+	public function __construct( ?LinkRepository $links = null, ?InstanceRepository $instances = null, ?ReportQuery $query = null ) {
 		parent::__construct(
 			array(
 				'singular' => 'link',
@@ -51,7 +76,10 @@ final class ReportTable extends \WP_List_Table {
 				'ajax'     => false,
 			)
 		);
-		$this->filters = self::current_filters();
+		$this->filters   = self::current_filters();
+		$this->links     = $links ?? new LinkRepository();
+		$this->instances = $instances ?? new InstanceRepository();
+		$this->query     = $query ?? new ReportQuery();
 	}
 
 	/**
@@ -128,7 +156,7 @@ final class ReportTable extends \WP_List_Table {
 	 */
 	public function prepare_items(): void {
 		$per_page = $this->get_items_per_page( 'lkeeper_per_page', 20 );
-		$result   = ( new ReportQuery() )->find(
+		$result   = $this->query->find(
 			array_merge(
 				$this->filters,
 				array(
@@ -139,7 +167,7 @@ final class ReportTable extends \WP_List_Table {
 		);
 
 		$this->items       = $result['items'];
-		$this->occurrences = ( new InstanceRepository() )->for_links( array_map( 'intval', array_column( $this->items, 'id' ) ) );
+		$this->occurrences = $this->instances->for_links( array_map( 'intval', array_column( $this->items, 'id' ) ) );
 
 		$post_ids = array();
 		foreach ( $this->occurrences as $rows ) {
@@ -168,7 +196,7 @@ final class ReportTable extends \WP_List_Table {
 	 * @return array<string, string>
 	 */
 	protected function get_views() {
-		$counts = ReportQuery::tab_counts( ( new LinkRepository() )->count_by_status() );
+		$counts = ReportQuery::tab_counts( $this->links->count_by_status() );
 		$views  = array();
 		foreach ( array_keys( ReportQuery::tabs() ) as $tab ) {
 			if ( 0 === $counts[ $tab ] && ! in_array( $tab, array( 'problems', 'all' ), true ) ) {

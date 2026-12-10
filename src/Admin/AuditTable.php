@@ -36,11 +36,19 @@ final class AuditTable extends \WP_List_Table {
 	private array $filters;
 
 	/**
+	 * Content audit issues.
+	 *
+	 * @var AuditRepository
+	 */
+	private AuditRepository $issues;
+
+	/**
 	 * Constructor.
 	 *
-	 * @param string[] $tabs Enabled checks plus 'dismissed'.
+	 * @param string[]             $tabs Enabled checks plus 'dismissed'.
+	 * @param AuditRepository|null $issues Content audit issues.
 	 */
-	public function __construct( array $tabs ) {
+	public function __construct( array $tabs, ?AuditRepository $issues = null ) {
 		parent::__construct(
 			array(
 				'singular' => 'issue',
@@ -50,6 +58,7 @@ final class AuditTable extends \WP_List_Table {
 		);
 		$this->tabs    = $tabs;
 		$this->filters = self::current_filters( $tabs );
+		$this->issues  = $issues ?? new AuditRepository();
 	}
 
 	/**
@@ -102,7 +111,7 @@ final class AuditTable extends \WP_List_Table {
 	 */
 	public function prepare_items(): void {
 		$per_page    = $this->get_items_per_page( 'lkeeper_per_page', 20 );
-		$result      = ( new AuditRepository() )->find(
+		$result      = $this->issues->find(
 			array_merge(
 				$this->filters,
 				array(
@@ -127,7 +136,7 @@ final class AuditTable extends \WP_List_Table {
 	 * @return array<string, string>
 	 */
 	protected function get_views() {
-		$counts = ( new AuditRepository() )->counts();
+		$counts = $this->issues->counts();
 		$views  = array();
 		foreach ( $this->tabs as $tab ) {
 			$views[ $tab ] = sprintf(

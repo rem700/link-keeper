@@ -10,9 +10,6 @@ namespace LinkKeeper\Admin;
 use LinkKeeper\Checking\LinkStatus;
 use LinkKeeper\Plugin;
 use LinkKeeper\Queue\Scheduler;
-use LinkKeeper\Repository\InstanceRepository;
-use LinkKeeper\Repository\ReportQuery;
-use LinkKeeper\Repository\SourceRepository;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -117,21 +114,21 @@ final class StatusPage {
 			return;
 		}
 
-		$counts    = $this->plugin->links()->count_by_status();
-		$tabs      = ReportQuery::tab_counts( $counts );
-		$dirty     = ( new SourceRepository() )->count_dirty();
-		$due       = $this->plugin->links()->count_due( time() );
-		$host_wait = $this->plugin->links()->count_due_paused_host( time() );
-		$instances = ( new InstanceRepository() )->count();
-		$paused    = (bool) $this->plugin->options->get( 'paused' );
-		$last      = get_option( Scheduler::LAST_OPTION );
-		$next      = wp_next_scheduled( Scheduler::HOOK );
+		$status    = $this->plugin->status_report()->collect();
+		$tabs      = $status['tabs'];
+		$dirty     = $status['posts_queued'];
+		$due       = $status['links_due'];
+		$host_wait = $status['links_paused_host'];
+		$instances = $status['instances'];
+		$paused    = $status['paused'];
+		$last      = $status['last_run'];
+		$next      = $status['next_run'];
 
 		echo '<div class="wrap lkeeper">';
 		echo '<h1>' . esc_html__( 'Scan status', 'link-keeper' ) . '</h1>';
 		Admin::print_notice();
 
-		if ( defined( 'DISABLE_WP_CRON' ) && DISABLE_WP_CRON ) {
+		if ( $status['cron_disabled'] ) {
 			echo '<div class="notice notice-info inline"><p>' . esc_html__( 'WP-Cron is disabled on this site (DISABLE_WP_CRON). Scanning works only if a server cron job calls wp-cron.php regularly.', 'link-keeper' ) . '</p></div>';
 		}
 		if ( $paused ) {
@@ -149,12 +146,12 @@ final class StatusPage {
 			);
 		}
 		$this->row( __( 'Posts waiting to be scanned', 'link-keeper' ), number_format_i18n( $dirty ) );
-		$this->row( __( 'Links due for a check now', 'link-keeper' ), number_format_i18n( $due - $host_wait ) );
+		$this->row( __( 'Links due for a check now', 'link-keeper' ), number_format_i18n( $due ) );
 		if ( $host_wait > 0 ) {
 			$this->row( __( 'Links waiting for a paused domain', 'link-keeper' ), number_format_i18n( $host_wait ) . ' — ' . __( 'the site asked to slow down (HTTP 429), they are checked later', 'link-keeper' ) );
 		}
 
-		if ( is_array( $last ) && isset( $last['time'] ) ) {
+		if ( null !== $last ) {
 			$this->row(
 				__( 'Last background run', 'link-keeper' ),
 				sprintf(
@@ -169,13 +166,13 @@ final class StatusPage {
 		} else {
 			$this->row( __( 'Last background run', 'link-keeper' ), __( 'Not yet', 'link-keeper' ) );
 		}
-		if ( false !== $next ) {
+		if ( null !== $next ) {
 			$this->row(
 				__( 'Next background run', 'link-keeper' ),
-				(int) $next <= time()
+				$next <= time()
 					? __( 'Due now (runs on the next page visit)', 'link-keeper' )
 					/* translators: 1: time difference, 2: local time. */
-					: sprintf( __( 'Time left: %1$s (at %2$s)', 'link-keeper' ), human_time_diff( time(), (int) $next ), wp_date( (string) get_option( 'time_format' ), (int) $next ) )
+					: sprintf( __( 'Time left: %1$s (at %2$s)', 'link-keeper' ), human_time_diff( time(), $next ), wp_date( (string) get_option( 'time_format' ), $next ) )
 			);
 		}
 		echo '</tbody></table>';

@@ -109,7 +109,7 @@ final class ReportPage {
 			return;
 		}
 
-		$this->table = new ReportTable();
+		$this->table = new ReportTable( $this->plugin->links, $this->plugin->instances );
 		$op          = (string) $this->table->current_action();
 		$ids         = isset( $_GET['link_ids'] ) ? self::parse_ids( wp_unslash( $_GET['link_ids'] ) ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- absint in parse_ids.
 		// phpcs:enable
@@ -296,7 +296,7 @@ final class ReportPage {
 	 * The link list.
 	 */
 	private function render_list(): void {
-		$table = $this->table ?? new ReportTable();
+		$table = $this->table ?? new ReportTable( $this->plugin->links, $this->plugin->instances );
 		$table->prepare_items();
 		$filters = ReportTable::current_filters();
 

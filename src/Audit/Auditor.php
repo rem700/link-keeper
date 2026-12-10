@@ -48,14 +48,23 @@ final class Auditor {
 	private AuditRepository $issues;
 
 	/**
+	 * Index queue.
+	 *
+	 * @var SourceRepository
+	 */
+	private SourceRepository $sources;
+
+	/**
 	 * Constructor.
 	 *
-	 * @param Options              $options Settings.
-	 * @param AuditRepository|null $issues  Issues.
+	 * @param Options               $options Settings.
+	 * @param AuditRepository|null  $issues  Issues.
+	 * @param SourceRepository|null $sources Index queue.
 	 */
-	public function __construct( Options $options, ?AuditRepository $issues = null ) {
+	public function __construct( Options $options, ?AuditRepository $issues = null, ?SourceRepository $sources = null ) {
 		$this->options = $options;
 		$this->issues  = $issues ?? new AuditRepository();
+		$this->sources = $sources ?? new SourceRepository();
 	}
 
 	/**
@@ -283,7 +292,7 @@ final class Auditor {
 		if ( ! $force && ! get_option( self::ORPHANS_DIRTY ) ) {
 			return false;
 		}
-		if ( ( new SourceRepository() )->count_dirty() > 0 ) {
+		if ( $this->sources->count_dirty() > 0 ) {
 			return false; // Half-indexed content would make every post look orphaned.
 		}
 		delete_option( self::ORPHANS_DIRTY );

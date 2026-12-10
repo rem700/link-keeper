@@ -11,7 +11,6 @@ use LinkKeeper\Admin\Admin;
 use LinkKeeper\Audit\Auditor;
 use LinkKeeper\Plugin;
 use LinkKeeper\Repository\ReportQuery;
-use LinkKeeper\Report\DataExport;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -109,7 +108,7 @@ final class Abilities {
 				'category'            => self::CATEGORY,
 				'output_schema'       => array( 'type' => 'object' ),
 				'execute_callback'    => function () {
-					return ( new DataExport() )->status( $this->plugin->options );
+					return $this->plugin->export()->status( $this->plugin->options );
 				},
 				'permission_callback' => array( $this, 'can_use' ),
 				'meta'                => self::meta( true, true ),
@@ -149,7 +148,7 @@ final class Abilities {
 				'output_schema'       => $row_schema,
 				'execute_callback'    => function ( $input = array() ) {
 					$input = is_array( $input ) ? $input : array();
-					return ( new DataExport() )->links(
+					return $this->plugin->export()->links(
 						array(
 							'tab'       => (string) ( $input['status'] ?? 'problems' ),
 							'search'    => (string) ( $input['search'] ?? '' ),
@@ -193,7 +192,7 @@ final class Abilities {
 				'output_schema'       => $row_schema,
 				'execute_callback'    => function ( $input = array() ) {
 					$input = is_array( $input ) ? $input : array();
-					return ( new DataExport() )->audit(
+					return $this->plugin->export()->audit(
 						(string) ( $input['check'] ?? 'all' ),
 						(string) ( $input['post_type'] ?? '' ),
 						min( self::MAX_ROWS, max( 1, (int) ( $input['limit'] ?? 50 ) ) )
