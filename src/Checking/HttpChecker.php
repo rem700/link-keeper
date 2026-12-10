@@ -95,7 +95,7 @@ final class HttpChecker {
 				$response       = ( null === $get && $head_timed_out ) ? $response : $get;
 			}
 			if ( null === $response ) {
-				return self::deferred();
+				return CheckResult::deferred();
 			}
 
 			$ms = (int) round( ( microtime( true ) - $start ) * 1000 );
@@ -141,13 +141,6 @@ final class HttpChecker {
 			return 'https://www.youtube.com/oembed?format=json&url=' . rawurlencode( 'https://www.youtube.com/watch?v=' . $m[1] );
 		}
 		return $url;
-	}
-
-	/**
-	 * Result meaning "not checked, try again in a later batch".
-	 */
-	public static function deferred(): CheckResult {
-		return new CheckResult( LinkStatus::PENDING, null, 'deferred' );
 	}
 
 	/**

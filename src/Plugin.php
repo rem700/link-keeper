@@ -18,6 +18,7 @@ use LinkKeeper\Notifications\WeeklyDigest;
 use LinkKeeper\Queue\Scheduler;
 use LinkKeeper\Repository\LinkRepository;
 use LinkKeeper\Settings\Options;
+use LinkKeeper\Support\Sites;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -219,21 +220,7 @@ final class Plugin {
 	 * @param bool $network_wide Network activation.
 	 */
 	public static function activate( $network_wide = false ): void {
-		if ( is_multisite() && $network_wide ) {
-			$site_ids = get_sites(
-				array(
-					'fields' => 'ids',
-					'number' => 0,
-				)
-			);
-			foreach ( $site_ids as $site_id ) {
-				switch_to_blog( (int) $site_id );
-				self::activate_site();
-				restore_current_blog();
-			}
-			return;
-		}
-		self::activate_site();
+		Sites::each( array( self::class, 'activate_site' ), (bool) $network_wide );
 	}
 
 	/**
@@ -272,20 +259,6 @@ final class Plugin {
 	 * @param bool $network_wide Network deactivation.
 	 */
 	public static function deactivate( $network_wide = false ): void {
-		if ( is_multisite() && $network_wide ) {
-			$site_ids = get_sites(
-				array(
-					'fields' => 'ids',
-					'number' => 0,
-				)
-			);
-			foreach ( $site_ids as $site_id ) {
-				switch_to_blog( (int) $site_id );
-				Scheduler::unschedule();
-				restore_current_blog();
-			}
-			return;
-		}
-		Scheduler::unschedule();
+		Sites::each( array( Scheduler::class, 'unschedule' ), (bool) $network_wide );
 	}
 }

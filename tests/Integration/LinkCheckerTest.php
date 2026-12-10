@@ -8,13 +8,13 @@
 namespace LinkKeeper\Tests\Integration;
 
 use LinkKeeper\Checking\LinkStatus;
-use LinkKeeper\Checking\StateMachine;
 use LinkKeeper\Database\Schema;
 use LinkKeeper\Plugin;
 use LinkKeeper\Queue\Scheduler;
 use LinkKeeper\Repository\HostRepository;
 use LinkKeeper\Repository\LinkRepository;
 use LinkKeeper\Settings\Options;
+use LinkKeeper\Support\Time;
 use LinkKeeper\Tests\TestCase;
 
 /**
@@ -53,7 +53,7 @@ final class LinkCheckerTest extends TestCase {
 	 */
 	private function time_passes(): void {
 		global $wpdb;
-		$wpdb->query( $wpdb->prepare( 'UPDATE ' . Schema::table( Schema::LINKS ) . ' SET next_check_at = %s', StateMachine::time( time() - 1 ) ) ); // phpcs:ignore
+		$wpdb->query( $wpdb->prepare( 'UPDATE ' . Schema::table( Schema::LINKS ) . ' SET next_check_at = %s', Time::mysql( time() - 1 ) ) ); // phpcs:ignore
 		$wpdb->query( 'DELETE FROM ' . Schema::table( Schema::HOSTS ) ); // phpcs:ignore
 	}
 
@@ -180,8 +180,8 @@ final class LinkCheckerTest extends TestCase {
 			$id,
 			array(
 				'status'        => LinkStatus::PENDING,
-				'next_check_at' => StateMachine::time( time() - 10 ),
-				'claimed_until' => StateMachine::time( time() - 5 ),
+				'next_check_at' => Time::mysql( time() - 10 ),
+				'claimed_until' => Time::mysql( time() - 5 ),
 			)
 		);
 		$this->run_queue();
@@ -196,8 +196,8 @@ final class LinkCheckerTest extends TestCase {
 			$id,
 			array(
 				'status'        => LinkStatus::PENDING,
-				'next_check_at' => StateMachine::time( time() - 10 ),
-				'claimed_until' => StateMachine::time( time() + 60 ),
+				'next_check_at' => Time::mysql( time() - 10 ),
+				'claimed_until' => Time::mysql( time() + 60 ),
 			)
 		);
 		$this->http_log = array();
@@ -277,8 +277,8 @@ final class LinkCheckerTest extends TestCase {
 		Plugin::instance()->indexer->process_batch( 10, microtime( true ) + 5 );
 		$slow = (int) $this->links->find_by_url( 'https://slow.example/' )['id'];
 		$fast = (int) $this->links->find_by_url( 'https://fast.example/' )['id'];
-		$this->links->update( $slow, array( 'next_check_at' => StateMachine::time( time() - 3600 ) ) );
-		$this->links->update( $fast, array( 'next_check_at' => StateMachine::time( time() - 60 ) ) );
+		$this->links->update( $slow, array( 'next_check_at' => Time::mysql( time() - 3600 ) ) );
+		$this->links->update( $fast, array( 'next_check_at' => Time::mysql( time() - 60 ) ) );
 		$this->http_routes['https://slow.example/'] = new \WP_Error( 'http_request_failed', 'cURL error 28: Operation timed out' );
 
 		Plugin::instance()->checker->process_batch( 10, microtime( true ) + 4 ); // Slow one is first and gets deferred.
