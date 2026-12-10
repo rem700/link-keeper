@@ -81,8 +81,8 @@ final class Scheduler {
 	 */
 	public function register_hooks(): void {
 		add_filter( 'cron_schedules', array( self::class, 'add_schedule' ) ); // phpcs:ignore WordPress.WP.CronInterval.CronSchedulesInterval -- 5 minutes is intended; work per tick is small.
-		add_action( self::HOOK, array( $this, 'tick' ) );
-		add_action( self::HOOK_MORE, array( $this, 'tick' ) );
+		add_action( self::HOOK, array( $this, 'run' ) );
+		add_action( self::HOOK_MORE, array( $this, 'run' ) );
 		add_action( 'admin_init', array( self::class, 'ensure_scheduled' ) );
 	}
 
@@ -130,6 +130,13 @@ final class Scheduler {
 			$budget = min( $budget, $max / 2 );
 		}
 		return max( 1.0, $budget );
+	}
+
+	/**
+	 * Cron callback (actions must not return a value).
+	 */
+	public function run(): void {
+		$this->tick();
 	}
 
 	/**

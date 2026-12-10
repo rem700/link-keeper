@@ -126,7 +126,7 @@ final class ReportTable extends \WP_List_Table {
 	/**
 	 * {@inheritDoc}
 	 */
-	public function prepare_items() {
+	public function prepare_items(): void {
 		$per_page = $this->get_items_per_page( 'lkeeper_per_page', 20 );
 		$result   = ( new ReportQuery() )->find(
 			array_merge(
@@ -190,7 +190,7 @@ final class ReportTable extends \WP_List_Table {
 	 *
 	 * @param string $which top or bottom.
 	 */
-	protected function extra_tablenav( $which ) {
+	protected function extra_tablenav( $which ): void {
 		if ( 'top' !== $which ) {
 			return;
 		}
@@ -234,7 +234,7 @@ final class ReportTable extends \WP_List_Table {
 	/**
 	 * {@inheritDoc}
 	 */
-	public function no_items() {
+	public function no_items(): void {
 		if ( 'problems' === $this->filters['tab'] ) {
 			esc_html_e( 'No problems found. Links that fail once are rechecked before they show up here.', 'link-keeper' );
 			return;
@@ -247,7 +247,7 @@ final class ReportTable extends \WP_List_Table {
 	 *
 	 * @param array<string, mixed> $item Row.
 	 */
-	protected function column_cb( $item ) {
+	protected function column_cb( $item ): string {
 		return sprintf( '<input type="checkbox" name="link_ids[]" value="%d" />', (int) $item['id'] );
 	}
 
@@ -256,7 +256,7 @@ final class ReportTable extends \WP_List_Table {
 	 *
 	 * @param array<string, mixed> $item Row.
 	 */
-	protected function column_url( $item ) {
+	protected function column_url( $item ): string {
 		$id  = (int) $item['id'];
 		$url = (string) $item['url'];
 
@@ -322,7 +322,7 @@ final class ReportTable extends \WP_List_Table {
 	 *
 	 * @param array<string, mixed> $item Row.
 	 */
-	protected function column_status( $item ) {
+	protected function column_status( $item ): string {
 		$status = (string) $item['status'];
 		$reason = Labels::reason(
 			null === $item['error_code'] ? null : (string) $item['error_code'],
@@ -349,7 +349,7 @@ final class ReportTable extends \WP_List_Table {
 	 *
 	 * @param array<string, mixed> $item Row.
 	 */
-	protected function column_sources( $item ) {
+	protected function column_sources( $item ): string {
 		$rows    = $this->occurrences[ (int) $item['id'] ] ?? array();
 		$sources = array();
 		foreach ( $rows as $row ) {
@@ -381,7 +381,7 @@ final class ReportTable extends \WP_List_Table {
 	 *
 	 * @param array<string, mixed> $item Row.
 	 */
-	protected function column_checked( $item ) {
+	protected function column_checked( $item ): string {
 		if ( empty( $item['last_checked_at'] ) ) {
 			return '&mdash;';
 		}

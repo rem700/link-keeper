@@ -12,4 +12,3 @@
 /TESTING.md export-ignore
 /.github export-ignore
 /phpstan.neon.dist export-ignore
-/phpstan-baseline.neon export-ignore
