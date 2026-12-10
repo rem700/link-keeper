@@ -10,6 +10,7 @@ namespace LinkKeeper\Tests;
 use LinkKeeper\Database\Migrator;
 use LinkKeeper\Plugin;
 use LinkKeeper\Queue\Scheduler;
+use LinkKeeper\Repository\LinkRepository;
 use LinkKeeper\Settings\Options;
 
 /**
@@ -44,6 +45,7 @@ abstract class TestCase extends \WP_UnitTestCase {
 	 */
 	public function set_up(): void {
 		parent::set_up();
+		LinkRepository::forget_counts();
 		$this->clear_locks();
 		delete_option( Options::OPTION );
 		Options::install();

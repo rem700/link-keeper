@@ -75,21 +75,11 @@ final class AuditRepository extends Repository {
 		}
 		// phpcs:enable
 
-		$now = self::time();
+		$new = array();
 		foreach ( $wanted as $issue ) {
-			$wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
-				$this->table(),
-				array(
-					'check_type'  => $issue[0],
-					'object_type' => $object_type,
-					'object_id'   => $object_id,
-					'detail'      => $issue[1],
-					'detected_at' => $now,
-					'dismissed'   => 0,
-				),
-				array( '%s', '%s', '%d', '%s', '%s', '%d' )
-			);
+			$new[] = array( $issue[0], $object_id, $issue[1] );
 		}
+		$this->insert_many( $object_type, $new );
 	}
 
 	/**
@@ -120,20 +110,30 @@ final class AuditRepository extends Repository {
 		}
 		// phpcs:enable
 
-		$now = self::time();
+		$new = array();
 		foreach ( array_keys( $wanted ) as $id ) {
-			$wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
-				$this->table(),
-				array(
-					'check_type'  => $check,
-					'object_type' => $object_type,
-					'object_id'   => $id,
-					'detail'      => '',
-					'detected_at' => $now,
-					'dismissed'   => 0,
-				),
-				array( '%s', '%s', '%d', '%s', '%s', '%d' )
-			);
+			$new[] = array( $check, (int) $id, '' );
+		}
+		$this->insert_many( $object_type, $new );
+	}
+
+	/**
+	 * Inserts new, not dismissed issues, 100 rows per query.
+	 *
+	 * @param string                                       $object_type Object type.
+	 * @param array<int, array{0:string, 1:int, 2:string}> $issues      [check type, object ID, detail] each.
+	 */
+	private function insert_many( string $object_type, array $issues ): void {
+		global $wpdb;
+		$now = self::time();
+		foreach ( array_chunk( $issues, 100 ) as $chunk ) {
+			$values = array();
+			foreach ( $chunk as $issue ) {
+				array_push( $values, $issue[0], $object_type, $issue[1], $issue[2], $now );
+			}
+			$rows = implode( ', ', array_fill( 0, count( $chunk ), '(%s, %s, %d, %s, %s, 0)' ) );
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- own table, one placeholder group per row.
+			$wpdb->query( $wpdb->prepare( "INSERT INTO {$this->table()} (check_type, object_type, object_id, detail, detected_at, dismissed) VALUES {$rows}", $values ) );
 		}
 	}
 

@@ -20,6 +20,13 @@ final class SeoMeta {
 	public const MISSING  = 'missing';
 
 	/**
+	 * Whether AIOSEO's table exists, per table name, for this request.
+	 *
+	 * @var array<string, bool>
+	 */
+	private static array $table_exists = array();
+
+	/**
 	 * Active SEO plugin, or '' when none is detected.
 	 */
 	public static function provider(): string {
@@ -101,9 +108,11 @@ final class SeoMeta {
 	private static function aioseo_description( int $post_id ): string {
 		global $wpdb;
 		$table = $wpdb->prefix . 'aioseo_posts';
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- AIOSEO's own table, read only.
-		$exists = $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $table ) ) );
-		if ( $exists !== $table ) {
+		if ( ! isset( self::$table_exists[ $table ] ) ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- AIOSEO's own table, read only; checked once per request.
+			self::$table_exists[ $table ] = $table === $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $table ) ) );
+		}
+		if ( ! self::$table_exists[ $table ] ) {
 			return '';
 		}
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- AIOSEO's own table, read only.

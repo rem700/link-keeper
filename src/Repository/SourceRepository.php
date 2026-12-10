@@ -130,15 +130,17 @@ final class SourceRepository extends Repository {
 			),
 			ARRAY_A
 		);
-		foreach ( (array) $rows as $row ) {
-			$wpdb->query(
-				$wpdb->prepare(
-					"UPDATE {$this->table()} SET dirty = %d WHERE source_type = %s AND source_id = %d",
-					self::PROCESSING,
-					$row['source_type'],
-					$row['source_id']
-				)
-			);
+		$rows = (array) $rows;
+		if ( array() !== $rows ) {
+			$keys   = array();
+			$params = array( self::PROCESSING );
+			foreach ( $rows as $row ) {
+				$keys[]   = '(%s, %d)';
+				$params[] = $row['source_type'];
+				$params[] = $row['source_id'];
+			}
+			// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- one (%s, %d) pair per row.
+			$wpdb->query( $wpdb->prepare( "UPDATE {$this->table()} SET dirty = %d WHERE (source_type, source_id) IN (" . implode( ', ', $keys ) . ')', $params ) );
 		}
 		// phpcs:enable
 

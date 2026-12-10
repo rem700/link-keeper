@@ -54,6 +54,13 @@ final class LinkChecker {
 	private array $host_next = array();
 
 	/**
+	 * Domain state read from the hosts table during this batch.
+	 *
+	 * @var array<string, array{next_allowed:int, backoff_level:int}>
+	 */
+	private array $host_state = array();
+
+	/**
 	 * HTTP checks in this batch.
 	 *
 	 * @var int
@@ -189,6 +196,7 @@ final class LinkChecker {
 		$this->exclusions = new Exclusions( (array) $this->options->get( 'exclusions' ) );
 		$this->pause      = max( 0, (int) $this->options->get( 'request_pause' ) );
 		$this->host_next  = array();
+		$this->host_state = array();
 		$this->http_done  = 0;
 		$this->local_done = 0;
 		$this->stopped    = false;
@@ -320,7 +328,7 @@ final class LinkChecker {
 			return true; // Keep going: later internal links may still resolve locally.
 		}
 
-		$allowed = max( $this->host_next[ $host ] ?? 0.0, (float) $this->hosts->get( $host )['next_allowed'] );
+		$allowed = max( $this->host_next[ $host ] ?? 0.0, (float) $this->host_state( $host )['next_allowed'] );
 		$wait    = $allowed - microtime( true );
 		if ( $wait > 0 ) {
 			if ( $wait > self::MAX_INLINE_WAIT || microtime( true ) + $wait >= $deadline ) {
@@ -396,7 +404,7 @@ final class LinkChecker {
 	 * @param CheckResult $result Result.
 	 */
 	private function remember_host( string $host, CheckResult $result ): void {
-		$state = $this->hosts->get( $host );
+		$state = $this->host_state( $host );
 		if ( 429 === $result->http_code ) {
 			$level = min( self::MAX_BACKOFF, $state['backoff_level'] + 1 );
 			$delay = max( (int) $result->retry_after, MINUTE_IN_SECONDS * ( 2 ** ( $level - 1 ) ) );
@@ -405,6 +413,24 @@ final class LinkChecker {
 			$delay = $this->pause;
 		}
 		$this->host_next[ $host ] = microtime( true ) + $delay;
-		$this->hosts->save( $host, (int) ceil( microtime( true ) + $delay ), $level, $result->category );
+		$next                     = (int) ceil( microtime( true ) + $delay );
+		$this->hosts->save( $host, $next, $level, $result->category );
+		$this->host_state[ $host ] = array(
+			'next_allowed'  => $next,
+			'backoff_level' => $level,
+		);
+	}
+
+	/**
+	 * Stored pause and back-off of a domain, read once per batch.
+	 *
+	 * @param string $host Host.
+	 * @return array{next_allowed:int, backoff_level:int}
+	 */
+	private function host_state( string $host ): array {
+		if ( ! isset( $this->host_state[ $host ] ) ) {
+			$this->host_state[ $host ] = $this->hosts->get( $host );
+		}
+		return $this->host_state[ $host ];
 	}
 }

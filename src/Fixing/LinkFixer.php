@@ -126,11 +126,8 @@ final class LinkFixer {
 		$by_source = array(); // "type:id" => list of [target, editor op, new url].
 		$notes     = array();
 
-		foreach ( array_slice( array_unique( array_map( 'intval', $link_ids ) ), 0, self::MAX_LINKS ) as $link_id ) {
-			$link = $this->links->find( $link_id );
-			if ( null === $link ) {
-				continue;
-			}
+		$wanted = array_slice( array_unique( array_map( 'intval', $link_ids ) ), 0, self::MAX_LINKS );
+		foreach ( $this->links->find_many( $wanted ) as $link_id => $link ) {
 			$step = $this->step_for( $link, $op, $new_url );
 			if ( null === $step ) {
 				$notes[] = array(
@@ -149,10 +146,6 @@ final class LinkFixer {
 		foreach ( $by_source as $key => $steps ) {
 			list( $type, $id ) = explode( ':', $key );
 			$results[]         = $this->process_source( $type, (int) $id, $steps, $save );
-		}
-
-		if ( $save && array() !== $results ) {
-			$this->links->delete_orphans();
 		}
 
 		return array_merge( $results, $notes );

@@ -105,7 +105,16 @@ final class DataExport {
 	 * @return array<int, array<string, mixed>>
 	 */
 	public function links( array $filters, int $limit = 0 ): array {
-		$rows = array();
+		return self::take( $this->each_link( $filters ), $limit );
+	}
+
+	/**
+	 * Link report rows one by one, read 200 at a time (for streaming a CSV).
+	 *
+	 * @param array<string, mixed> $filters Same keys as ReportQuery::find().
+	 * @return \Generator<int, array<string, mixed>>
+	 */
+	public function each_link( array $filters ): \Generator {
 		$page = 1;
 		do {
 			$result = $this->query->find(
@@ -123,14 +132,10 @@ final class DataExport {
 			$found  = count( $items );
 			$usage  = $this->instances->for_links( array_map( 'intval', array_column( $items, 'id' ) ) );
 			foreach ( $items as $item ) {
-				$rows[] = $this->link_row( $item, $usage[ (int) $item['id'] ] ?? array() );
-				if ( $limit > 0 && count( $rows ) >= $limit ) {
-					return $rows;
-				}
+				yield $this->link_row( $item, $usage[ (int) $item['id'] ] ?? array() );
 			}
 			++$page;
 		} while ( self::PAGE === $found );
-		return $rows;
 	}
 
 	/**
@@ -182,8 +187,19 @@ final class DataExport {
 	 * @return array<int, array<string, mixed>>
 	 */
 	public function audit( string $check, string $post_type = '', int $limit = 0, string $search = '' ): array {
+		return self::take( $this->each_audit( $check, $post_type, $search ), $limit );
+	}
+
+	/**
+	 * Content audit rows one by one, read 200 at a time (for streaming a CSV).
+	 *
+	 * @param string $check     Check type, "all" or "dismissed".
+	 * @param string $post_type Post type filter.
+	 * @param string $search    Title or detail search.
+	 * @return \Generator<int, array<string, mixed>>
+	 */
+	public function each_audit( string $check, string $post_type = '', string $search = '' ): \Generator {
 		$checks = 'all' === $check ? Auditor::all_checks() : array( $check );
-		$rows   = array();
 		foreach ( $checks as $one ) {
 			$page = 1;
 			do {
@@ -198,7 +214,7 @@ final class DataExport {
 				);
 				$found  = count( $result['items'] );
 				foreach ( $result['items'] as $item ) {
-					$rows[] = array(
+					yield array(
 						'id'        => (int) $item['id'],
 						'check'     => (string) $item['check_type'],
 						'post_id'   => (int) $item['object_id'],
@@ -207,14 +223,29 @@ final class DataExport {
 						'detail'    => (string) $item['detail'],
 						'edit_url'  => (string) get_edit_post_link( (int) $item['object_id'], 'raw' ),
 					);
-					if ( $limit > 0 && count( $rows ) >= $limit ) {
-						return $rows;
-					}
 				}
 				++$page;
 			} while ( self::PAGE === $found );
 		}
-		return $rows;
+	}
+
+	/**
+	 * First $limit items of a generator as a list (all when $limit is 0).
+	 *
+	 * @param \Generator $rows  Rows.
+	 * @param int        $limit Maximum, 0 for all.
+	 * @phpstan-param \Generator<int, array<string, mixed>> $rows
+	 * @return array<int, array<string, mixed>>
+	 */
+	private static function take( \Generator $rows, int $limit ): array {
+		$out = array();
+		foreach ( $rows as $row ) {
+			$out[] = $row;
+			if ( $limit > 0 && count( $out ) >= $limit ) {
+				break;
+			}
+		}
+		return $out;
 	}
 
 	/**

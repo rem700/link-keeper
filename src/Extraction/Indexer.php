@@ -205,7 +205,9 @@ final class Indexer {
 			$this->index_source( $row['source_type'], $row['source_id'], $row['content_hash'] );
 			++$done;
 		}
-		if ( $done > 0 ) {
+		// Each source already removed the links it stopped using; this sweep only
+		// catches leftovers (e.g. from older versions) once the queue is empty.
+		if ( $done > 0 && 0 === $this->sources->count_dirty() ) {
 			$this->links->delete_orphans();
 		}
 		return $done;
@@ -237,14 +239,20 @@ final class Indexer {
 			return;
 		}
 
-		$rows = array();
+		$items = array();
 		foreach ( $this->extractor->extract( $content ) as $item ) {
 			$url = $this->normalizer->normalize( $item['raw_url'], $base );
-			if ( null === $url ) {
-				continue;
+			if ( null !== $url ) {
+				$items[] = array( $url, UrlNormalizer::hash( $url ), $item );
 			}
+		}
+		$known = $this->links->ids_by_hash( array_column( $items, 1 ) );
+		$old   = $this->instances->link_ids_for_source( $type, $id );
+
+		$rows = array();
+		foreach ( $items as list( $url, $url_hash, $item ) ) {
 			$rows[] = array(
-				'link_id'     => $this->links->find_or_create(
+				'link_id'     => $known[ $url_hash ] ?? $this->links->find_or_create(
 					$url,
 					$this->normalizer->host( $url ),
 					$this->normalizer->is_internal( $url ),
@@ -259,6 +267,7 @@ final class Indexer {
 		}
 
 		$this->instances->replace_for_source( $type, $id, $rows );
+		$this->links->delete_unused( array_diff( $old, array_column( $rows, 'link_id' ) ) );
 		$this->sources->mark_parsed( $type, $id, $hash );
 
 		/**
@@ -279,7 +288,9 @@ final class Indexer {
 	 * @param int    $id   Object ID.
 	 */
 	public function remove_source( string $type, int $id ): void {
+		$old = $this->instances->link_ids_for_source( $type, $id );
 		$this->instances->delete_for_source( $type, $id );
+		$this->links->delete_unused( $old );
 		$this->sources->delete( $type, $id );
 
 		/**

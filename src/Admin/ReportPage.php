@@ -416,13 +416,7 @@ final class ReportPage {
 		);
 		echo '<h1>' . esc_html( $titles[ $op ] ) . '</h1>';
 
-		$links = array();
-		foreach ( $ids as $id ) {
-			$row = $this->plugin->links()->find( $id );
-			if ( null !== $row ) {
-				$links[] = $row;
-			}
-		}
+		$links = $this->plugin->links()->find_many( $ids );
 		echo '<ul class="lkeeper-selected">';
 		foreach ( $links as $row ) {
 			echo '<li><code>' . esc_html( (string) $row['url'] ) . '</code>';

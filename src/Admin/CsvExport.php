@@ -69,11 +69,11 @@ final class CsvExport {
 
 		if ( 'audit' === $what ) {
 			$filters = AuditTable::current_filters( array_merge( $this->plugin->auditor->enabled_checks(), array( 'dismissed' ) ) );
-			$rows    = $export->audit( $filters['check'], $filters['post_type'], 0, $filters['search'] );
+			$rows    = $export->each_audit( $filters['check'], $filters['post_type'], $filters['search'] );
 			$columns = DataExport::AUDIT_FIELDS;
 		} else {
 			$filters = ReportTable::current_filters();
-			$rows    = $export->links( $filters );
+			$rows    = $export->each_link( $filters );
 			$columns = DataExport::LINK_FIELDS;
 		}
 
@@ -95,18 +95,23 @@ final class CsvExport {
 	/**
 	 * Writes rows with a header line. A BOM lets Excel read UTF-8.
 	 *
-	 * @param resource                         $out     Stream.
-	 * @param array<int, array<string, mixed>> $rows    Rows.
-	 * @param string[]                         $columns Header for an empty result (otherwise taken from the rows).
+	 * @param resource $out     Stream.
+	 * @param iterable $rows    Rows (a generator is written as it is read).
+	 * @param string[] $columns Header; taken from the first row when empty.
+	 * @phpstan-param iterable<int, array<string, mixed>> $rows
 	 */
-	public static function write( $out, array $rows, array $columns = array() ): void {
+	public static function write( $out, iterable $rows, array $columns = array() ): void {
 		fwrite( $out, "\xEF\xBB\xBF" ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fwrite
-		$header = array() === $rows ? $columns : array_keys( $rows[0] );
-		if ( array() === $header ) {
-			return;
+		$header_done = false;
+		if ( array() !== $columns ) {
+			fputcsv( $out, $columns, ',', '"', '' );
+			$header_done = true;
 		}
-		fputcsv( $out, $header, ',', '"', '' );
 		foreach ( $rows as $row ) {
+			if ( ! $header_done ) {
+				fputcsv( $out, array_keys( $row ), ',', '"', '' );
+				$header_done = true;
+			}
 			fputcsv( $out, array_map( array( self::class, 'cell' ), array_values( $row ) ), ',', '"', '' );
 		}
 	}

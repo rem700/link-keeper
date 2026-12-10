@@ -61,6 +61,20 @@ final class InstanceRepository extends Repository {
 	}
 
 	/**
+	 * IDs of the links used by one post or comment.
+	 *
+	 * @param string $type Source type.
+	 * @param int    $id   Object ID.
+	 * @return int[]
+	 */
+	public function link_ids_for_source( string $type, int $id ): array {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own table.
+		$ids = $wpdb->get_col( $wpdb->prepare( "SELECT DISTINCT link_id FROM {$this->table()} WHERE source_type = %s AND source_id = %d", $type, $id ) );
+		return array_map( 'intval', (array) $ids );
+	}
+
+	/**
 	 * Removes all occurrences for one source.
 	 *
 	 * @param string $type Source type.
