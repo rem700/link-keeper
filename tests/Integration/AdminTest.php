@@ -7,6 +7,7 @@
 
 namespace LinkKeeper\Tests\Integration;
 
+use LinkKeeper\Admin\AuditPage;
 use LinkKeeper\Admin\ReportPage;
 use LinkKeeper\Admin\SettingsPage;
 use LinkKeeper\Admin\StatusPage;
@@ -177,5 +178,31 @@ final class AdminTest extends TestCase {
 
 		$this->assertStringContainsString( ReportPage::ACTION_APPLY, $html );
 		$this->assertNotNull( ( new LinkRepository() )->find( $this->link_id ) );
+	}
+
+	public function test_status_page_renders_the_shared_figures(): void {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$status = Plugin::instance()->status_report()->collect();
+
+		ob_start();
+		( new StatusPage( Plugin::instance() ) )->render();
+		$html = (string) ob_get_clean();
+
+		$this->assertStringContainsString( 'lkeeper-status-table', $html );
+		$this->assertSame( 1, $status['tabs']['all'] );
+		$this->assertGreaterThan( 0, $status['instances'] );
+		$this->assertSame( $status['tabs'], Plugin::instance()->export()->status( Plugin::instance()->options )['links'] );
+	}
+
+	public function test_audit_page_renders(): void {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		set_current_screen( 'link-keeper_page_link-keeper-audit' );
+		$this->request( array( 'page' => 'link-keeper-audit' ) );
+
+		ob_start();
+		( new AuditPage( Plugin::instance() ) )->render();
+		$html = (string) ob_get_clean();
+
+		$this->assertStringContainsString( 'wrap lkeeper', $html );
 	}
 }

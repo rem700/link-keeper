@@ -65,7 +65,7 @@ final class CsvExport {
 		Admin::verify( self::NONCE );
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- verified above.
 		$what   = isset( $_GET['what'] ) && 'audit' === $_GET['what'] ? 'audit' : 'links';
-		$export = new DataExport();
+		$export = $this->plugin->export();
 
 		if ( 'audit' === $what ) {
 			$filters = AuditTable::current_filters( array_merge( $this->plugin->auditor->enabled_checks(), array( 'dismissed' ) ) );

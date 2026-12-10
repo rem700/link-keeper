@@ -16,7 +16,13 @@ use LinkKeeper\Extraction\Indexer;
 use LinkKeeper\Fixing\LinkFixer;
 use LinkKeeper\Notifications\WeeklyDigest;
 use LinkKeeper\Queue\Scheduler;
+use LinkKeeper\Report\DataExport;
+use LinkKeeper\Report\StatusReport;
+use LinkKeeper\Repository\AuditRepository;
+use LinkKeeper\Repository\HostRepository;
+use LinkKeeper\Repository\InstanceRepository;
 use LinkKeeper\Repository\LinkRepository;
+use LinkKeeper\Repository\SourceRepository;
 use LinkKeeper\Settings\Options;
 use LinkKeeper\Support\Sites;
 
@@ -77,11 +83,32 @@ final class Plugin {
 	public WeeklyDigest $digest;
 
 	/**
-	 * Link repository (lazy).
+	 * Links table.
 	 *
-	 * @var LinkRepository|null
+	 * @var LinkRepository
 	 */
-	private ?LinkRepository $links = null;
+	public LinkRepository $links;
+
+	/**
+	 * Link occurrences table.
+	 *
+	 * @var InstanceRepository
+	 */
+	public InstanceRepository $instances;
+
+	/**
+	 * Index queue table.
+	 *
+	 * @var SourceRepository
+	 */
+	public SourceRepository $sources;
+
+	/**
+	 * Content audit table.
+	 *
+	 * @var AuditRepository
+	 */
+	public AuditRepository $issues;
 
 	/**
 	 * Link fixer (lazy).
@@ -95,11 +122,17 @@ final class Plugin {
 	 */
 	private function __construct() {
 		$this->options   = new Options();
-		$this->indexer   = new Indexer( $this->options );
-		$this->checker   = new LinkChecker( $this->options );
-		$this->auditor   = new Auditor( $this->options );
-		$this->scheduler = new Scheduler( $this->options, $this->indexer, $this->checker, $this->auditor );
-		$this->digest    = new WeeklyDigest( $this->options );
+		$this->links     = new LinkRepository();
+		$this->instances = new InstanceRepository();
+		$this->sources   = new SourceRepository();
+		$this->issues    = new AuditRepository();
+		$hosts           = new HostRepository();
+
+		$this->indexer   = new Indexer( $this->options, $this->sources, $this->links, $this->instances );
+		$this->checker   = new LinkChecker( $this->options, $this->links, $hosts );
+		$this->auditor   = new Auditor( $this->options, $this->issues, $this->sources );
+		$this->scheduler = new Scheduler( $this->options, $this->indexer, $this->checker, $this->auditor, $this->sources, $this->links );
+		$this->digest    = new WeeklyDigest( $this->options, $this->links, $this->issues );
 	}
 
 	/**
@@ -143,9 +176,6 @@ final class Plugin {
 	 * Link repository.
 	 */
 	public function links(): LinkRepository {
-		if ( null === $this->links ) {
-			$this->links = new LinkRepository();
-		}
 		return $this->links;
 	}
 
@@ -154,9 +184,23 @@ final class Plugin {
 	 */
 	public function fixer(): LinkFixer {
 		if ( null === $this->fixer ) {
-			$this->fixer = new LinkFixer( $this->indexer, $this->links() );
+			$this->fixer = new LinkFixer( $this->indexer, $this->links, $this->instances );
 		}
 		return $this->fixer;
+	}
+
+	/**
+	 * Report rows and status for CSV, WP-CLI and abilities.
+	 */
+	public function export(): DataExport {
+		return new DataExport( $this->links, $this->instances, $this->sources, $this->issues );
+	}
+
+	/**
+	 * Scan status figures.
+	 */
+	public function status_report(): StatusReport {
+		return new StatusReport( $this->options, $this->links, $this->instances, $this->sources, $this->issues );
 	}
 
 	/**

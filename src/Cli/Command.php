@@ -11,7 +11,6 @@ use LinkKeeper\Audit\Auditor;
 use LinkKeeper\Checking\LinkStatus;
 use LinkKeeper\Plugin;
 use LinkKeeper\Repository\ReportQuery;
-use LinkKeeper\Report\DataExport;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -59,7 +58,7 @@ final class Command {
 	 * @param array<string, string> $assoc_args Options.
 	 */
 	public function status( $args, $assoc_args ): void {
-		$status = ( new DataExport() )->status( $this->plugin->options );
+		$status = $this->plugin->export()->status( $this->plugin->options );
 		if ( 'json' === ( $assoc_args['format'] ?? 'table' ) ) {
 			\WP_CLI::line( (string) wp_json_encode( $status, JSON_PRETTY_PRINT ) );
 			return;
@@ -214,7 +213,7 @@ final class Command {
 		if ( ! array_key_exists( $tab, ReportQuery::tabs() ) ) {
 			\WP_CLI::error( 'Unknown status: ' . $tab );
 		}
-		$rows = ( new DataExport() )->links(
+		$rows = $this->plugin->export()->links(
 			array(
 				'tab'       => $tab,
 				'search'    => (string) ( $assoc_args['search'] ?? '' ),
@@ -265,7 +264,7 @@ final class Command {
 		if ( 'all' !== $check && 'dismissed' !== $check && ! in_array( $check, Auditor::all_checks(), true ) ) {
 			\WP_CLI::error( 'Unknown check: ' . $check );
 		}
-		$rows = ( new DataExport() )->audit( $check, (string) ( $assoc_args['post_type'] ?? '' ), (int) ( $assoc_args['limit'] ?? 0 ) );
+		$rows = $this->plugin->export()->audit( $check, (string) ( $assoc_args['post_type'] ?? '' ), (int) ( $assoc_args['limit'] ?? 0 ) );
 		\WP_CLI\Utils\format_items( (string) ( $assoc_args['format'] ?? 'table' ), $rows, self::fields( $assoc_args, 'check,post_id,title,detail' ) );
 	}
 
