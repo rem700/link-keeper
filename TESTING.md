@@ -29,6 +29,14 @@ npx @wordpress/env run tests-cli --env-cwd=wp-content/plugins/link-keeper vendor
 npx @wordpress/env run cli --env-cwd=wp-content/plugins/link-keeper vendor/bin/phpcs
 ```
 
+Статический анализ (PHPStan):
+
+```bash
+npx @wordpress/env run cli --env-cwd=wp-content/plugins/link-keeper composer analyse
+```
+
+На каждый pull request GitHub Actions сам запускает phpcs, PHPStan и PHPUnit (PHP 8.0 + WordPress 6.9 и PHP 8.3 + последняя версия WordPress). Зелёная галочка в PR значит, что всё это прошло.
+
 ## 2. Ручная проверка на копии wardog.blog
 
 1. **Установка.** Скопируй папку `link-keeper` в `wp-content/plugins/`, активируй: `wp plugin activate link-keeper`.
