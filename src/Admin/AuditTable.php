@@ -100,7 +100,7 @@ final class AuditTable extends \WP_List_Table {
 	/**
 	 * {@inheritDoc}
 	 */
-	public function prepare_items() {
+	public function prepare_items(): void {
 		$per_page    = $this->get_items_per_page( 'lkeeper_per_page', 20 );
 		$result      = ( new AuditRepository() )->find(
 			array_merge(
@@ -146,7 +146,7 @@ final class AuditTable extends \WP_List_Table {
 	 *
 	 * @param string $which top or bottom.
 	 */
-	protected function extra_tablenav( $which ) {
+	protected function extra_tablenav( $which ): void {
 		if ( 'top' !== $which ) {
 			return;
 		}
@@ -167,7 +167,7 @@ final class AuditTable extends \WP_List_Table {
 	/**
 	 * {@inheritDoc}
 	 */
-	public function no_items() {
+	public function no_items(): void {
 		esc_html_e( 'Nothing found.', 'link-keeper' );
 	}
 
@@ -176,7 +176,7 @@ final class AuditTable extends \WP_List_Table {
 	 *
 	 * @param array<string, mixed> $item Row.
 	 */
-	protected function column_cb( $item ) {
+	protected function column_cb( $item ): string {
 		return sprintf( '<input type="checkbox" name="issue_ids[]" value="%d" />', (int) $item['id'] );
 	}
 
@@ -185,7 +185,7 @@ final class AuditTable extends \WP_List_Table {
 	 *
 	 * @param array<string, mixed> $item Row.
 	 */
-	protected function column_title( $item ) {
+	protected function column_title( $item ): string {
 		$id    = (int) $item['object_id'];
 		$title = '' !== (string) $item['post_title'] ? (string) $item['post_title'] : '#' . $id;
 		$edit  = get_edit_post_link( $id );
@@ -241,7 +241,7 @@ final class AuditTable extends \WP_List_Table {
 	 *
 	 * @param array<string, mixed> $item Row.
 	 */
-	protected function column_detail( $item ) {
+	protected function column_detail( $item ): string {
 		$out = '';
 		if ( 'dismissed' === $this->filters['check'] ) {
 			$out .= '<span class="lkeeper-badge">' . esc_html( Labels::audit_check( (string) $item['check_type'] ) ) . '</span> ';
@@ -258,7 +258,7 @@ final class AuditTable extends \WP_List_Table {
 	 *
 	 * @param array<string, mixed> $item Row.
 	 */
-	protected function column_type( $item ) {
+	protected function column_type( $item ): string {
 		$type = get_post_type_object( (string) $item['post_type'] );
 		return esc_html( $type ? $type->labels->singular_name : (string) $item['post_type'] );
 	}
@@ -268,7 +268,7 @@ final class AuditTable extends \WP_List_Table {
 	 *
 	 * @param array<string, mixed> $item Row.
 	 */
-	protected function column_date( $item ) {
+	protected function column_date( $item ): string {
 		return esc_html( mysql2date( (string) get_option( 'date_format' ), (string) $item['post_date'] ) );
 	}
 }

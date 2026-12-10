@@ -10,3 +10,5 @@
 /phpunit.xml.dist export-ignore
 /README.md export-ignore
 /TESTING.md export-ignore
+/.github export-ignore
+/phpstan.neon.dist export-ignore

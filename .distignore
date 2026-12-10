@@ -13,3 +13,4 @@ phpunit.xml.dist
 .phpunit.result.cache
 TESTING.md
 README.md
+phpstan.neon.dist

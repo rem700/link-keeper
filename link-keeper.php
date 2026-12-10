@@ -26,4 +26,9 @@ require_once LKEEPER_DIR . 'src/autoload.php';
 register_activation_hook( __FILE__, array( \LinkKeeper\Plugin::class, 'activate' ) );
 register_deactivation_hook( __FILE__, array( \LinkKeeper\Plugin::class, 'deactivate' ) );
 
-add_action( 'plugins_loaded', array( \LinkKeeper\Plugin::class, 'instance' ) );
+add_action(
+	'plugins_loaded',
+	static function (): void {
+		\LinkKeeper\Plugin::instance();
+	}
+);
