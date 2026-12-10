@@ -224,6 +224,7 @@ final class AuditTable extends \WP_List_Table {
 							'action'    => AuditPage::ACTION,
 							'op'        => $op,
 							'issue_ids' => (int) $item['id'],
+							'check'     => $this->filters['check'],
 						),
 						admin_url( 'admin-post.php' )
 					),

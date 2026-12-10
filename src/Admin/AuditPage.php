@@ -103,12 +103,18 @@ final class AuditPage {
 			);
 		}
 
-		$base    = Admin::url( Admin::SLUG_AUDIT );
+		// Return to the tab the user acted on, even when the browser sends no referrer.
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display only, the nonce was checked.
+		$check   = isset( $_REQUEST['check'] ) ? sanitize_key( wp_unslash( $_REQUEST['check'] ) ) : '';
+		$base    = Admin::url( Admin::SLUG_AUDIT, '' !== $check ? array( 'check' => $check ) : array() );
 		$referer = wp_get_referer();
 		if ( is_string( $referer ) && false !== strpos( $referer, 'page=' . Admin::SLUG_AUDIT ) ) {
 			$base = $referer;
 		}
 		$base = remove_query_arg( array( 'lkeeper_msg', 'lkeeper_n', 'lkeeper_m', 'action', 'action2', 'issue_ids', '_wpnonce', '_wp_http_referer', 'paged' ), $base );
+		if ( '' !== $check ) {
+			$base = add_query_arg( 'check', $check, $base );
+		}
 		wp_safe_redirect( add_query_arg( $args, $base ) );
 		exit;
 	}
