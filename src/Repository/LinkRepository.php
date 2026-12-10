@@ -20,6 +20,13 @@ final class LinkRepository extends Repository {
 
 	protected const TABLE = Schema::LINKS;
 
+	/**
+	 * Status counts per site for the current request, cleared by every write.
+	 *
+	 * @var array<string, array<string, int>>
+	 */
+	private static array $status_counts = array();
+
 
 	/**
 	 * Returns the ID of a URL, creating the row if needed.
@@ -61,6 +68,7 @@ final class LinkRepository extends Repository {
 		$wpdb->suppress_errors( $suppress );
 
 		if ( $inserted ) {
+			self::forget_counts();
 			return (int) $wpdb->insert_id;
 		}
 
@@ -77,6 +85,32 @@ final class LinkRepository extends Repository {
 		global $wpdb;
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own table.
 		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$this->table()} WHERE url_hash = %s", $hash ) );
+	}
+
+	/**
+	 * Known link IDs for many URL hashes in one query.
+	 *
+	 * @param string[] $hashes URL hashes.
+	 * @return array<string, int> Hash => link ID, only for hashes that exist.
+	 */
+	public function ids_by_hash( array $hashes ): array {
+		global $wpdb;
+		$hashes = array_values( array_unique( array_map( 'strval', $hashes ) ) );
+		if ( array() === $hashes ) {
+			return array();
+		}
+		$in = self::placeholders( $hashes );
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- own table, placeholders built from count.
+		$rows = $wpdb->get_results(
+			$wpdb->prepare( "SELECT id, url_hash FROM {$this->table()} WHERE url_hash IN ({$in})", $hashes ),
+			ARRAY_A
+		);
+		// phpcs:enable
+		$map = array();
+		foreach ( (array) $rows as $row ) {
+			$map[ (string) $row['url_hash'] ] = (int) $row['id'];
+		}
+		return $map;
 	}
 
 	/**
@@ -100,8 +134,28 @@ final class LinkRepository extends Repository {
 	public function delete_orphans(): int {
 		global $wpdb;
 		$instances = Schema::table( Schema::INSTANCES );
+		self::forget_counts();
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own tables.
 		return (int) $wpdb->query( "DELETE FROM {$this->table()} WHERE NOT EXISTS (SELECT 1 FROM {$instances} i WHERE i.link_id = {$this->table()}.id)" );
+	}
+
+	/**
+	 * Deletes those of the given links that are no longer used anywhere.
+	 *
+	 * @param int[] $ids Link IDs that just lost an occurrence.
+	 * @return int Rows deleted.
+	 */
+	public function delete_unused( array $ids ): int {
+		global $wpdb;
+		$ids = self::ids( $ids );
+		if ( array() === $ids ) {
+			return 0;
+		}
+		$instances = Schema::table( Schema::INSTANCES );
+		$in        = self::placeholders( $ids, '%d' );
+		self::forget_counts();
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- own tables, placeholders built from count.
+		return (int) $wpdb->query( $wpdb->prepare( "DELETE FROM {$this->table()} WHERE id IN ({$in}) AND NOT EXISTS (SELECT 1 FROM {$instances} i WHERE i.link_id = {$this->table()}.id)", $ids ) );
 	}
 
 	/**
@@ -222,6 +276,9 @@ final class LinkRepository extends Repository {
 		global $wpdb;
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table.
 		$wpdb->update( $this->table(), $fields, array( 'id' => $id ) );
+		if ( isset( $fields['status'] ) ) {
+			self::forget_counts();
+		}
 	}
 
 	/**
@@ -238,18 +295,52 @@ final class LinkRepository extends Repository {
 	}
 
 	/**
+	 * Several links in one query, in the order of $ids; missing IDs are skipped.
+	 *
+	 * @param int[] $ids Link IDs.
+	 * @return array<int, array<string, mixed>> Link ID => row.
+	 */
+	public function find_many( array $ids ): array {
+		global $wpdb;
+		$ids = self::ids( $ids );
+		if ( array() === $ids ) {
+			return array();
+		}
+		$in = self::placeholders( $ids, '%d' );
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- own table, placeholders built from count.
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$this->table()} WHERE id IN ({$in})", $ids ), ARRAY_A );
+		// phpcs:enable
+		$by_id = array();
+		foreach ( (array) $rows as $row ) {
+			$by_id[ (int) $row['id'] ] = $row;
+		}
+		$out = array();
+		foreach ( $ids as $id ) {
+			if ( isset( $by_id[ $id ] ) ) {
+				$out[ $id ] = $by_id[ $id ];
+			}
+		}
+		return $out;
+	}
+
+	/**
 	 * Number of links per status.
 	 *
 	 * @return array<string, int>
 	 */
 	public function count_by_status(): array {
 		global $wpdb;
+		$key = $this->table();
+		if ( isset( self::$status_counts[ $key ] ) ) {
+			return self::$status_counts[ $key ];
+		}
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own table.
 		$rows   = $wpdb->get_results( "SELECT status, COUNT(*) AS n FROM {$this->table()} GROUP BY status", ARRAY_A );
 		$counts = array();
 		foreach ( (array) $rows as $row ) {
 			$counts[ (string) $row['status'] ] = (int) $row['n'];
 		}
+		self::$status_counts[ $key ] = $counts;
 		return $counts;
 	}
 
@@ -322,6 +413,13 @@ final class LinkRepository extends Repository {
 	}
 
 	/**
+	 * Clears the status counts kept for this request (call after writing to the table directly).
+	 */
+	public static function forget_counts(): void {
+		self::$status_counts = array();
+	}
+
+	/**
 	 * Runs an UPDATE for a list of IDs.
 	 *
 	 * @param int[]             $ids    IDs.
@@ -341,6 +439,7 @@ final class LinkRepository extends Repository {
 			"UPDATE {$this->table()} SET {$set}, updated_at = %s WHERE id IN ({$placeholders}) AND {$extra}",
 			array_merge( $values, array( self::time() ), $ids )
 		);
+		self::forget_counts();
 		return (int) $wpdb->query( $sql );
 		// phpcs:enable
 	}
