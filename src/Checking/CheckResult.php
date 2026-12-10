@@ -15,6 +15,11 @@ defined( 'ABSPATH' ) || exit;
 final class CheckResult {
 
 	/**
+	 * Error code of a check that ran out of time and must be repeated later.
+	 */
+	public const DEFERRED = 'deferred';
+
+	/**
 	 * Constructor.
 	 *
 	 * @param string      $category    One of LinkStatus::OK, REDIRECT, BROKEN, TIMEOUT, MANUAL.
@@ -36,6 +41,30 @@ final class CheckResult {
 		public ?int $retry_after = null,
 		public bool $definitive = false
 	) {
+	}
+
+	/**
+	 * A certain answer found without HTTP (file on disk, post status).
+	 *
+	 * @param string      $category   LinkStatus constant.
+	 * @param string|null $error_code Reason for a failure.
+	 */
+	public static function local( string $category, ?string $error_code = null ): self {
+		return new self( $category, null, $error_code, null, 0, 0, null, true );
+	}
+
+	/**
+	 * No answer yet: the tick ran out of time before the request could finish.
+	 */
+	public static function deferred(): self {
+		return new self( LinkStatus::PENDING, null, self::DEFERRED );
+	}
+
+	/**
+	 * Whether the check has to be repeated in a later batch.
+	 */
+	public function is_deferred(): bool {
+		return self::DEFERRED === $this->error_code;
 	}
 
 	/**

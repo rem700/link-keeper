@@ -16,14 +16,10 @@ defined( 'ABSPATH' ) || exit;
  * Rows are replaced per object, so a dismissed issue stays dismissed as long
  * as it still exists.
  */
-final class AuditRepository {
+final class AuditRepository extends Repository {
 
-	/**
-	 * Table name.
-	 */
-	private function table(): string {
-		return Schema::table( Schema::AUDIT );
-	}
+	protected const TABLE = Schema::AUDIT;
+
 
 	/**
 	 * Unique key of an issue inside one object.
@@ -55,7 +51,7 @@ final class AuditRepository {
 			$wanted[ self::key( $issue['check_type'], $detail ) ] = array( $issue['check_type'], $detail );
 		}
 
-		$placeholders = implode( ', ', array_fill( 0, count( $checks ), '%s' ) );
+		$placeholders = self::placeholders( $checks );
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- own table; values prepared, placeholders built from count.
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
@@ -79,7 +75,7 @@ final class AuditRepository {
 		}
 		// phpcs:enable
 
-		$now = gmdate( 'Y-m-d H:i:s' );
+		$now = self::time();
 		foreach ( $wanted as $issue ) {
 			$wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
 				$this->table(),
@@ -124,7 +120,7 @@ final class AuditRepository {
 		}
 		// phpcs:enable
 
-		$now = gmdate( 'Y-m-d H:i:s' );
+		$now = self::time();
 		foreach ( array_keys( $wanted ) as $id ) {
 			$wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
 				$this->table(),
@@ -169,7 +165,7 @@ final class AuditRepository {
 		if ( array() === $checks ) {
 			return;
 		}
-		$placeholders = implode( ', ', array_fill( 0, count( $checks ), '%s' ) );
+		$placeholders = self::placeholders( $checks );
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- own table; values prepared, placeholders built from count.
 		$wpdb->query( $wpdb->prepare( "DELETE FROM {$this->table()} WHERE check_type IN ({$placeholders})", $checks ) );
 	}
@@ -183,7 +179,7 @@ final class AuditRepository {
 	 */
 	public function set_dismissed( array $ids, bool $dismissed ): int {
 		global $wpdb;
-		$ids = array_values( array_filter( array_map( 'intval', $ids ) ) );
+		$ids = self::ids( $ids );
 		if ( array() === $ids ) {
 			return 0;
 		}
@@ -262,18 +258,6 @@ final class AuditRepository {
 			'items' => is_array( $items ) ? $items : array(),
 			'total' => $total,
 		);
-	}
-
-	/**
-	 * Prepares a query only when it has placeholders.
-	 *
-	 * @param string            $sql    SQL.
-	 * @param array<int, mixed> $params Values.
-	 */
-	private static function prepare( string $sql, array $params ): string {
-		global $wpdb;
-		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- placeholders are built by the caller.
-		return array() === $params ? $sql : (string) $wpdb->prepare( $sql, $params );
 	}
 
 	/**

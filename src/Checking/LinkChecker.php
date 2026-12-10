@@ -11,6 +11,7 @@ use LinkKeeper\Extraction\UrlNormalizer;
 use LinkKeeper\Repository\HostRepository;
 use LinkKeeper\Repository\LinkRepository;
 use LinkKeeper\Settings\Options;
+use LinkKeeper\Support\Time;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -238,7 +239,7 @@ final class LinkChecker {
 						$after,
 						array(
 							'status'        => LinkStatus::EXCLUDED,
-							'next_check_at' => StateMachine::time( $now + DAY_IN_SECONDS ),
+							'next_check_at' => Time::mysql( $now + DAY_IN_SECONDS ),
 						)
 					);
 					++$changed;
@@ -248,7 +249,7 @@ final class LinkChecker {
 						array(
 							'status'        => LinkStatus::PENDING,
 							'fail_count'    => 0,
-							'next_check_at' => StateMachine::time( $now - 1 ),
+							'next_check_at' => Time::mysql( $now - 1 ),
 						)
 					);
 					++$changed;
@@ -293,9 +294,9 @@ final class LinkChecker {
 				$id,
 				array(
 					'status'        => LinkStatus::EXCLUDED,
-					'next_check_at' => StateMachine::time( $now + DAY_IN_SECONDS ),
+					'next_check_at' => Time::mysql( $now + DAY_IN_SECONDS ),
 					'claimed_until' => null,
-					'updated_at'    => StateMachine::time( $now ),
+					'updated_at'    => Time::mysql( $now ),
 				)
 			);
 			return true;
@@ -330,18 +331,18 @@ final class LinkChecker {
 		}
 
 		$result = $this->http->check( $url, $internal, false, $deadline );
-		if ( ! self::is_deferred( $result ) ) {
+		if ( ! $result->is_deferred() ) {
 			$this->remember_host( $host, $result );
 			$result = $this->confirm_as_browser( $row, $url, $internal, $result, $deadline );
 		}
 
-		if ( self::is_deferred( $result ) ) {
+		if ( $result->is_deferred() ) {
 			// Out of time: leave the result untouched for the next batch, but move the
 			// link to the back of the queue so one slow link cannot stall the others.
 			$this->links->update(
 				$id,
 				array(
-					'next_check_at' => StateMachine::time( time() ),
+					'next_check_at' => Time::mysql( time() ),
 					'claimed_until' => null,
 				)
 			);
@@ -352,15 +353,6 @@ final class LinkChecker {
 		$this->links->update( $id, $this->machine->apply( $row, $result, time() ) );
 		++$this->http_done;
 		return true;
-	}
-
-	/**
-	 * Whether a check was postponed for lack of time.
-	 *
-	 * @param CheckResult $result Result.
-	 */
-	private static function is_deferred( CheckResult $result ): bool {
-		return 'deferred' === $result->error_code;
 	}
 
 	/**
@@ -387,7 +379,7 @@ final class LinkChecker {
 		}
 
 		$browser = $this->http->check( $url, $internal, true, $deadline );
-		if ( self::is_deferred( $browser ) ) {
+		if ( $browser->is_deferred() ) {
 			return $browser; // Never finalize "broken" without the browser check.
 		}
 		if ( $browser->is_success() ) {

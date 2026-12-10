@@ -7,22 +7,18 @@
 
 namespace LinkKeeper\Repository;
 
-use LinkKeeper\Checking\StateMachine;
 use LinkKeeper\Database\Schema;
+use LinkKeeper\Support\Time;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
  * When the next request to a domain is allowed, and how much it pushed back (429).
  */
-final class HostRepository {
+final class HostRepository extends Repository {
 
-	/**
-	 * Table name.
-	 */
-	private function table(): string {
-		return Schema::table( Schema::HOSTS );
-	}
+	protected const TABLE = Schema::HOSTS;
+
 
 	/**
 	 * State of a host.
@@ -41,7 +37,7 @@ final class HostRepository {
 			);
 		}
 		return array(
-			'next_allowed'  => empty( $row['next_allowed_at'] ) ? 0 : (int) strtotime( $row['next_allowed_at'] . ' UTC' ),
+			'next_allowed'  => Time::from_mysql( $row['next_allowed_at'] ),
 			'backoff_level' => (int) $row['backoff_level'],
 		);
 	}
@@ -56,7 +52,7 @@ final class HostRepository {
 	 */
 	public function save( string $host, int $next_allowed, int $backoff_level, string $last_status ): void {
 		global $wpdb;
-		$time = StateMachine::time( $next_allowed );
+		$time = self::time( $next_allowed );
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table.
 		$wpdb->query(
 			$wpdb->prepare(
