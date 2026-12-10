@@ -19,6 +19,7 @@ final class Admin {
 	public const SLUG          = 'link-keeper';
 	public const SLUG_STATUS   = 'link-keeper-status';
 	public const SLUG_SETTINGS = 'link-keeper-settings';
+	public const SLUG_AUDIT    = 'link-keeper-audit';
 
 	/**
 	 * Plugin.
@@ -49,6 +50,13 @@ final class Admin {
 	private SettingsPage $settings;
 
 	/**
+	 * Audit page.
+	 *
+	 * @var AuditPage
+	 */
+	private AuditPage $audit;
+
+	/**
 	 * Page hook suffixes.
 	 *
 	 * @var string[]
@@ -65,6 +73,7 @@ final class Admin {
 		$this->report   = new ReportPage( $plugin );
 		$this->status   = new StatusPage( $plugin );
 		$this->settings = new SettingsPage( $plugin );
+		$this->audit    = new AuditPage( $plugin );
 	}
 
 	/**
@@ -89,6 +98,7 @@ final class Admin {
 		add_action( 'admin_post_' . ReportPage::ACTION_LINK, array( $this->report, 'handle_link_action' ) );
 		add_action( 'admin_post_' . ReportPage::ACTION_APPLY, array( $this->report, 'handle_apply' ) );
 		add_action( 'admin_post_' . StatusPage::ACTION, array( $this->status, 'handle_action' ) );
+		add_action( 'admin_post_' . AuditPage::ACTION, array( $this->audit, 'handle_action' ) );
 		add_filter( 'plugin_action_links_' . plugin_basename( LKEEPER_FILE ), array( $this, 'action_links' ) );
 		add_filter( 'set_screen_option_lkeeper_per_page', array( self::class, 'save_per_page' ), 10, 3 );
 	}
@@ -126,10 +136,13 @@ final class Admin {
 		);
 		$report_hook   = (string) add_submenu_page( self::SLUG, __( 'Link report', 'link-keeper' ), __( 'Link report', 'link-keeper' ), $cap, self::SLUG, array( $this->report, 'render' ) );
 		$this->hooks[] = $report_hook;
+		$audit_hook    = (string) add_submenu_page( self::SLUG, __( 'Content audit', 'link-keeper' ), __( 'Content audit', 'link-keeper' ), $cap, self::SLUG_AUDIT, array( $this->audit, 'render' ) );
+		$this->hooks[] = $audit_hook;
 		$this->hooks[] = (string) add_submenu_page( self::SLUG, __( 'Scan status', 'link-keeper' ), __( 'Status', 'link-keeper' ), $cap, self::SLUG_STATUS, array( $this->status, 'render' ) );
 		$this->hooks[] = (string) add_submenu_page( self::SLUG, __( 'Link Keeper settings', 'link-keeper' ), __( 'Settings', 'link-keeper' ), $cap, self::SLUG_SETTINGS, array( $this->settings, 'render' ) );
 
 		add_action( 'load-' . $report_hook, array( $this->report, 'load' ) );
+		add_action( 'load-' . $audit_hook, array( $this->audit, 'load' ) );
 	}
 
 	/**
@@ -243,6 +256,18 @@ final class Admin {
 				break;
 			case 'resumed':
 				$text = __( 'Scanning resumed.', 'link-keeper' );
+				break;
+			case 'dismissed':
+				/* translators: %d: number of issues. */
+				$text = sprintf( _n( '%d issue hidden.', '%d issues hidden.', $n, 'link-keeper' ), $n );
+				break;
+			case 'restored':
+				/* translators: %d: number of issues. */
+				$text = sprintf( _n( '%d issue shown again.', '%d issues shown again.', $n, 'link-keeper' ), $n );
+				break;
+			case 'digest':
+				$type = $n ? 'success' : 'error';
+				$text = $n ? __( 'Summary email sent.', 'link-keeper' ) : __( 'The summary email could not be sent. Check that this site can send email.', 'link-keeper' );
 				break;
 			default:
 				return;

@@ -144,4 +144,38 @@ final class Labels {
 		);
 		return $labels[ $code ] ?? $code;
 	}
+
+	/**
+	 * Name of a content audit check (tab title).
+	 *
+	 * @param string $check Check type.
+	 */
+	public static function audit_check( string $check ): string {
+		$labels = array(
+			'alt_missing'         => __( 'Images without alt text', 'link-keeper' ),
+			'alt_empty'           => __( 'Decorative images (empty alt)', 'link-keeper' ),
+			'no_thumbnail'        => __( 'No featured image', 'link-keeper' ),
+			'no_meta_description' => __( 'No meta description', 'link-keeper' ),
+			'orphan'              => __( 'Orphan posts', 'link-keeper' ),
+			'dismissed'           => __( 'Hidden', 'link-keeper' ),
+		);
+		return $labels[ $check ] ?? $check;
+	}
+
+	/**
+	 * Short explanation shown above an audit tab.
+	 *
+	 * @param string $check Check type.
+	 */
+	public static function audit_help( string $check ): string {
+		$help = array(
+			'alt_missing'         => __( 'Images in the content with no alt attribute, and images that are the only content of a link but have an empty alt. Screen readers and search engines cannot tell what they show.', 'link-keeper' ),
+			'alt_empty'           => __( 'Images with alt="". This is correct for purely decorative images, so these are not counted as problems. Check that none of them carries meaning.', 'link-keeper' ),
+			'no_thumbnail'        => __( 'Published posts without a featured image. Pages are not checked.', 'link-keeper' ),
+			'no_meta_description' => __( 'Posts with neither their own meta description nor a template for their post type in the SEO plugin.', 'link-keeper' ),
+			'orphan'              => __( 'Published posts that no other scanned post links to. Links in menus, widgets, theme templates and page builders are not scanned, so check before acting. The front page, blog page and privacy policy are skipped.', 'link-keeper' ),
+			'dismissed'           => __( 'Issues you chose not to see. They come back here as long as they still exist.', 'link-keeper' ),
+		);
+		return $help[ $check ] ?? '';
+	}
 }

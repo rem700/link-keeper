@@ -3,7 +3,7 @@
  * Plugin Name:       Link Keeper
  * Plugin URI:        https://wordpress.org/plugins/link-keeper/
  * Description:       Local broken link checker and content audit. Runs on your own server: no accounts, no cloud, no tracking.
- * Version:           0.3.0
+ * Version:           0.4.0
  * Requires at least: 6.9
  * Requires PHP:      8.0
  * Author:            Kate
@@ -17,7 +17,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'LKEEPER_VERSION', '0.3.0' );
+define( 'LKEEPER_VERSION', '0.4.0' );
 define( 'LKEEPER_FILE', __FILE__ );
 define( 'LKEEPER_DIR', plugin_dir_path( __FILE__ ) );
 
