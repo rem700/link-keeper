@@ -16,18 +16,14 @@ defined( 'ABSPATH' ) || exit;
  * A save during indexing sets 1 again, and mark_parsed() only clears 2,
  * so no edit is ever lost.
  */
-final class SourceRepository {
+final class SourceRepository extends Repository {
+
+	protected const TABLE = Schema::SOURCES;
+
 
 	public const CLEAN      = 0;
 	public const DIRTY      = 1;
 	public const PROCESSING = 2;
-
-	/**
-	 * Table name.
-	 */
-	private function table(): string {
-		return Schema::table( Schema::SOURCES );
-	}
 
 	/**
 	 * Marks one object as needing indexing.
@@ -61,8 +57,8 @@ final class SourceRepository {
 		if ( array() === $post_types || array() === $post_statuses ) {
 			return 0;
 		}
-		$type_placeholders   = implode( ', ', array_fill( 0, count( $post_types ), '%s' ) );
-		$status_placeholders = implode( ', ', array_fill( 0, count( $post_statuses ), '%s' ) );
+		$type_placeholders   = self::placeholders( $post_types );
+		$status_placeholders = self::placeholders( $post_statuses );
 
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- own table, placeholders built above, $sql comes from prepare().
 		$sql = $wpdb->prepare(
@@ -174,7 +170,7 @@ final class SourceRepository {
 				self::PROCESSING,
 				self::CLEAN,
 				$hash,
-				current_time( 'mysql', true ),
+				self::time(),
 				$type,
 				$id
 			)

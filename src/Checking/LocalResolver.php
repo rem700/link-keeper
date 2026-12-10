@@ -35,18 +35,18 @@ final class LocalResolver {
 
 		$post = get_post( $post_id );
 		if ( ! $post instanceof \WP_Post ) {
-			return new CheckResult( LinkStatus::BROKEN, null, 'post_missing', null, 0, 0, null, true );
+			return CheckResult::local( LinkStatus::BROKEN, 'post_missing' );
 		}
 
 		switch ( $post->post_status ) {
 			case 'publish':
 			case 'inherit': // Attachment pages.
-				return new CheckResult( LinkStatus::OK, null, null, null, 0, 0, null, true );
+				return CheckResult::local( LinkStatus::OK );
 			case 'private':
 			case 'future':
-				return new CheckResult( LinkStatus::MANUAL, null, 'post_' . $post->post_status, null, 0, 0, null, true );
+				return CheckResult::local( LinkStatus::MANUAL, 'post_' . $post->post_status );
 			default:
-				return new CheckResult( LinkStatus::BROKEN, null, 'post_' . sanitize_key( $post->post_status ), null, 0, 0, null, true );
+				return CheckResult::local( LinkStatus::BROKEN, 'post_' . sanitize_key( $post->post_status ) );
 		}
 	}
 
@@ -79,7 +79,7 @@ final class LocalResolver {
 
 		$file = trailingslashit( $uploads['basedir'] ) . $relative;
 		return file_exists( $file )
-			? new CheckResult( LinkStatus::OK, null, null, null, 0, 0, null, true )
-			: new CheckResult( LinkStatus::BROKEN, null, 'file_missing', null, 0, 0, null, true );
+			? CheckResult::local( LinkStatus::OK )
+			: CheckResult::local( LinkStatus::BROKEN, 'file_missing' );
 	}
 }

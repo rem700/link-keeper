@@ -10,6 +10,7 @@ namespace LinkKeeper\Tests\Unit;
 use LinkKeeper\Checking\CheckResult;
 use LinkKeeper\Checking\LinkStatus;
 use LinkKeeper\Checking\StateMachine;
+use LinkKeeper\Support\Time;
 use LinkKeeper\Tests\TestCase;
 
 /**
@@ -40,8 +41,8 @@ final class StateMachineTest extends TestCase {
 
 		$this->assertSame( LinkStatus::SUSPECT, $fields['status'] );
 		$this->assertSame( 1, $fields['fail_count'] );
-		$this->assertSame( StateMachine::time( self::NOW + DAY_IN_SECONDS ), $fields['next_check_at'] );
-		$this->assertSame( StateMachine::time( self::NOW ), $fields['first_failed_at'] );
+		$this->assertSame( Time::mysql( self::NOW + DAY_IN_SECONDS ), $fields['next_check_at'] );
+		$this->assertSame( Time::mysql( self::NOW ), $fields['first_failed_at'] );
 		$this->assertNull( $fields['claimed_until'] );
 	}
 
@@ -52,7 +53,7 @@ final class StateMachineTest extends TestCase {
 		$this->assertSame( LinkStatus::BROKEN, $second['status'] );
 		$this->assertSame( 2, $second['fail_count'] );
 		$this->assertSame( $first['first_failed_at'], $second['first_failed_at'] );
-		$this->assertSame( StateMachine::time( self::NOW + 4 * DAY_IN_SECONDS ), $second['next_check_at'] );
+		$this->assertSame( Time::mysql( self::NOW + 4 * DAY_IN_SECONDS ), $second['next_check_at'] );
 		$this->assertSame( 2, $second['check_count'] );
 	}
 
@@ -63,7 +64,7 @@ final class StateMachineTest extends TestCase {
 		$this->assertSame( LinkStatus::OK, $ok['status'] );
 		$this->assertSame( 0, $ok['fail_count'] );
 		$this->assertNull( $ok['first_failed_at'] );
-		$this->assertSame( StateMachine::time( self::NOW + 10 + 14 * DAY_IN_SECONDS ), $ok['next_check_at'] );
+		$this->assertSame( Time::mysql( self::NOW + 10 + 14 * DAY_IN_SECONDS ), $ok['next_check_at'] );
 	}
 
 	public function test_redirect_keeps_final_url(): void {
@@ -79,7 +80,7 @@ final class StateMachineTest extends TestCase {
 
 	public function test_retry_after_postpones_repeat(): void {
 		$fields = $this->machine->apply( $this->fresh(), new CheckResult( LinkStatus::MANUAL, 429, 'http_429', null, 0, 0, 3 * DAY_IN_SECONDS ), self::NOW );
-		$this->assertSame( StateMachine::time( self::NOW + 3 * DAY_IN_SECONDS ), $fields['next_check_at'] );
+		$this->assertSame( Time::mysql( self::NOW + 3 * DAY_IN_SECONDS ), $fields['next_check_at'] );
 	}
 
 	public function test_broken_link_that_recovers_becomes_ok(): void {

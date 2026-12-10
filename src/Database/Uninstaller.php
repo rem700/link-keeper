@@ -11,6 +11,7 @@ use LinkKeeper\Audit\Auditor;
 use LinkKeeper\Notifications\WeeklyDigest;
 use LinkKeeper\Queue\Scheduler;
 use LinkKeeper\Settings\Options;
+use LinkKeeper\Support\Sites;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -65,20 +66,6 @@ final class Uninstaller {
 	 * Removes data on every site of a network, or the single site.
 	 */
 	public static function uninstall(): void {
-		if ( ! is_multisite() ) {
-			self::uninstall_site();
-			return;
-		}
-		$site_ids = get_sites(
-			array(
-				'fields' => 'ids',
-				'number' => 0,
-			)
-		);
-		foreach ( $site_ids as $site_id ) {
-			switch_to_blog( (int) $site_id );
-			self::uninstall_site();
-			restore_current_blog();
-		}
+		Sites::each( array( self::class, 'uninstall_site' ) );
 	}
 }
