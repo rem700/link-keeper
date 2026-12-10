@@ -62,18 +62,36 @@ final class Scheduler {
 	private ?Auditor $auditor;
 
 	/**
+	 * Index queue.
+	 *
+	 * @var SourceRepository
+	 */
+	private SourceRepository $sources;
+
+	/**
+	 * Links.
+	 *
+	 * @var LinkRepository
+	 */
+	private LinkRepository $links;
+
+	/**
 	 * Constructor.
 	 *
-	 * @param Options      $options Settings.
-	 * @param Indexer      $indexer Indexer.
-	 * @param LinkChecker  $checker Link checker.
-	 * @param Auditor|null $auditor Content auditor.
+	 * @param Options               $options Settings.
+	 * @param Indexer               $indexer Indexer.
+	 * @param LinkChecker           $checker Link checker.
+	 * @param Auditor|null          $auditor Content auditor.
+	 * @param SourceRepository|null $sources Index queue.
+	 * @param LinkRepository|null   $links Links.
 	 */
-	public function __construct( Options $options, Indexer $indexer, LinkChecker $checker, ?Auditor $auditor = null ) {
+	public function __construct( Options $options, Indexer $indexer, LinkChecker $checker, ?Auditor $auditor = null, ?SourceRepository $sources = null, ?LinkRepository $links = null ) {
 		$this->options = $options;
 		$this->indexer = $indexer;
 		$this->checker = $checker;
 		$this->auditor = $auditor;
+		$this->sources = $sources ?? new SourceRepository();
+		$this->links   = $links ?? new LinkRepository();
 	}
 
 	/**
@@ -196,7 +214,7 @@ final class Scheduler {
 	 * Whether content or links are waiting.
 	 */
 	public function has_backlog(): bool {
-		return ( new SourceRepository() )->count_dirty() > 0 || ( new LinkRepository() )->count_due( time() ) > 0;
+		return $this->sources->count_dirty() > 0 || $this->links->count_due( time() ) > 0;
 	}
 
 	/**

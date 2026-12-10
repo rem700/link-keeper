@@ -14,7 +14,6 @@ use LinkKeeper\Repository\InstanceRepository;
 use LinkKeeper\Repository\LinkRepository;
 use LinkKeeper\Repository\ReportQuery;
 use LinkKeeper\Repository\SourceRepository;
-use LinkKeeper\Queue\Scheduler;
 use LinkKeeper\Settings\Options;
 
 defined( 'ABSPATH' ) || exit;
@@ -41,6 +40,64 @@ final class DataExport {
 	public const AUDIT_FIELDS = array( 'id', 'check', 'post_id', 'title', 'post_type', 'detail', 'edit_url' );
 
 	/**
+	 * Report query.
+	 *
+	 * @var ReportQuery
+	 */
+	private ReportQuery $query;
+
+	/**
+	 * Links.
+	 *
+	 * @var LinkRepository
+	 */
+	private LinkRepository $links;
+
+	/**
+	 * Link occurrences.
+	 *
+	 * @var InstanceRepository
+	 */
+	private InstanceRepository $instances;
+
+	/**
+	 * Index queue.
+	 *
+	 * @var SourceRepository
+	 */
+	private SourceRepository $sources;
+
+	/**
+	 * Content audit issues.
+	 *
+	 * @var AuditRepository
+	 */
+	private AuditRepository $issues;
+
+	/**
+	 * Constructor.
+	 *
+	 * @param LinkRepository|null     $links     Links.
+	 * @param InstanceRepository|null $instances Link occurrences.
+	 * @param SourceRepository|null   $sources   Index queue.
+	 * @param AuditRepository|null    $issues    Content audit issues.
+	 * @param ReportQuery|null        $query     Report query.
+	 */
+	public function __construct(
+		?LinkRepository $links = null,
+		?InstanceRepository $instances = null,
+		?SourceRepository $sources = null,
+		?AuditRepository $issues = null,
+		?ReportQuery $query = null
+	) {
+		$this->links     = $links ?? new LinkRepository();
+		$this->instances = $instances ?? new InstanceRepository();
+		$this->sources   = $sources ?? new SourceRepository();
+		$this->issues    = $issues ?? new AuditRepository();
+		$this->query     = $query ?? new ReportQuery();
+	}
+
+	/**
 	 * Link rows.
 	 *
 	 * @param array<string, mixed> $filters ReportQuery filters (tab, element, scope, post_type, search...).
@@ -48,12 +105,10 @@ final class DataExport {
 	 * @return array<int, array<string, mixed>>
 	 */
 	public function links( array $filters, int $limit = 0 ): array {
-		$query     = new ReportQuery();
-		$instances = new InstanceRepository();
-		$rows      = array();
-		$page      = 1;
+		$rows = array();
+		$page = 1;
 		do {
-			$result = $query->find(
+			$result = $this->query->find(
 				array_merge(
 					$filters,
 					array(
@@ -66,7 +121,7 @@ final class DataExport {
 			);
 			$items  = $result['items'];
 			$found  = count( $items );
-			$usage  = $instances->for_links( array_map( 'intval', array_column( $items, 'id' ) ) );
+			$usage  = $this->instances->for_links( array_map( 'intval', array_column( $items, 'id' ) ) );
 			foreach ( $items as $item ) {
 				$rows[] = $this->link_row( $item, $usage[ (int) $item['id'] ] ?? array() );
 				if ( $limit > 0 && count( $rows ) >= $limit ) {
@@ -127,13 +182,12 @@ final class DataExport {
 	 * @return array<int, array<string, mixed>>
 	 */
 	public function audit( string $check, string $post_type = '', int $limit = 0, string $search = '' ): array {
-		$repo   = new AuditRepository();
 		$checks = 'all' === $check ? Auditor::all_checks() : array( $check );
 		$rows   = array();
 		foreach ( $checks as $one ) {
 			$page = 1;
 			do {
-				$result = $repo->find(
+				$result = $this->issues->find(
 					array(
 						'check'     => $one,
 						'post_type' => $post_type,
@@ -170,22 +224,17 @@ final class DataExport {
 	 * @return array<string, mixed>
 	 */
 	public function status( Options $options ): array {
-		$links     = new LinkRepository();
-		$last      = get_option( Scheduler::LAST_OPTION );
-		$next      = wp_next_scheduled( Scheduler::HOOK );
-		$now       = time();
-		$host_wait = $links->count_due_paused_host( $now );
-		// Same split as the Scan status page: links of a domain paused after HTTP 429 are not due yet.
+		$status = ( new StatusReport( $options, $this->links, $this->instances, $this->sources, $this->issues ) )->collect();
 		return array(
-			'links'             => ReportQuery::tab_counts( $links->count_by_status() ),
-			'audit'             => ( new AuditRepository() )->counts(),
-			'posts_queued'      => ( new SourceRepository() )->count_dirty(),
-			'links_due'         => max( 0, $links->count_due( $now ) - $host_wait ),
-			'links_paused_host' => $host_wait,
-			'paused'            => (bool) $options->get( 'paused' ),
-			'last_run'          => is_array( $last ) && isset( $last['time'] ) ? gmdate( 'c', (int) $last['time'] ) : '',
-			'next_run'          => false === $next ? '' : gmdate( 'c', (int) $next ),
-			'cron_disabled'     => defined( 'DISABLE_WP_CRON' ) && DISABLE_WP_CRON,
+			'links'             => $status['tabs'],
+			'audit'             => $status['audit'],
+			'posts_queued'      => $status['posts_queued'],
+			'links_due'         => $status['links_due'],
+			'links_paused_host' => $status['links_paused_host'],
+			'paused'            => $status['paused'],
+			'last_run'          => null === $status['last_run'] ? '' : gmdate( 'c', (int) $status['last_run']['time'] ),
+			'next_run'          => null === $status['next_run'] ? '' : gmdate( 'c', $status['next_run'] ),
+			'cron_disabled'     => $status['cron_disabled'],
 		);
 	}
 }
