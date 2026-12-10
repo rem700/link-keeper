@@ -79,7 +79,7 @@ final class Command {
 				'value' => $count,
 			);
 		}
-		foreach ( array( 'posts_queued', 'links_due', 'paused', 'last_run', 'next_run', 'cron_disabled' ) as $key ) {
+		foreach ( array( 'posts_queued', 'links_due', 'links_paused_host', 'paused', 'last_run', 'next_run', 'cron_disabled' ) as $key ) {
 			$value  = $status[ $key ];
 			$rows[] = array(
 				'group' => 'queue',
@@ -316,10 +316,10 @@ final class Command {
 	 * Requested columns.
 	 *
 	 * @param array<string, string> $assoc_args Options.
-	 * @param string                $default    Default list.
+	 * @param string                $fallback   Default list.
 	 * @return string[]
 	 */
-	private static function fields( array $assoc_args, string $default ): array {
-		return array_values( array_filter( array_map( 'trim', explode( ',', (string) ( $assoc_args['fields'] ?? $default ) ) ) ) );
+	private static function fields( array $assoc_args, string $fallback ): array {
+		return array_values( array_filter( array_map( 'trim', explode( ',', (string) ( $assoc_args['fields'] ?? $fallback ) ) ) ) );
 	}
 }

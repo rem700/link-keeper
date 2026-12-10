@@ -152,7 +152,7 @@ final class ReportPage {
 	 */
 	public function handle_wayback(): void {
 		Admin::verify( self::NONCE_WAYBACK );
-		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- absint in parse_ids.
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- verified above; absint in parse_ids.
 		$ids = isset( $_GET['link_ids'] ) ? self::parse_ids( wp_unslash( $_GET['link_ids'] ) ) : array();
 		$row = array() === $ids ? null : $this->plugin->links()->find( $ids[0] );
 		if ( null === $row ) {

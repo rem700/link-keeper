@@ -31,6 +31,16 @@ final class DataExport {
 	private const PAGE = 200;
 
 	/**
+	 * Columns of a link row.
+	 */
+	public const LINK_FIELDS = array( 'id', 'url', 'status', 'reason', 'http_code', 'final_url', 'internal', 'elements', 'post_ids', 'posts', 'last_checked' );
+
+	/**
+	 * Columns of an audit row.
+	 */
+	public const AUDIT_FIELDS = array( 'id', 'check', 'post_id', 'title', 'post_type', 'detail', 'edit_url' );
+
+	/**
 	 * Link rows.
 	 *
 	 * @param array<string, mixed> $filters ReportQuery filters (tab, element, scope, post_type, search...).
@@ -55,6 +65,7 @@ final class DataExport {
 				)
 			);
 			$items  = $result['items'];
+			$found  = count( $items );
 			$usage  = $instances->for_links( array_map( 'intval', array_column( $items, 'id' ) ) );
 			foreach ( $items as $item ) {
 				$rows[] = $this->link_row( $item, $usage[ (int) $item['id'] ] ?? array() );
@@ -63,7 +74,7 @@ final class DataExport {
 				}
 			}
 			++$page;
-		} while ( count( $items ) === self::PAGE );
+		} while ( self::PAGE === $found );
 		return $rows;
 	}
 
@@ -131,6 +142,7 @@ final class DataExport {
 						'paged'     => $page,
 					)
 				);
+				$found  = count( $result['items'] );
 				foreach ( $result['items'] as $item ) {
 					$rows[] = array(
 						'id'        => (int) $item['id'],
@@ -146,7 +158,7 @@ final class DataExport {
 					}
 				}
 				++$page;
-			} while ( count( $result['items'] ) === self::PAGE );
+			} while ( self::PAGE === $found );
 		}
 		return $rows;
 	}
@@ -158,18 +170,22 @@ final class DataExport {
 	 * @return array<string, mixed>
 	 */
 	public function status( Options $options ): array {
-		$links = new LinkRepository();
-		$last  = get_option( Scheduler::LAST_OPTION );
-		$next  = wp_next_scheduled( Scheduler::HOOK );
+		$links     = new LinkRepository();
+		$last      = get_option( Scheduler::LAST_OPTION );
+		$next      = wp_next_scheduled( Scheduler::HOOK );
+		$now       = time();
+		$host_wait = $links->count_due_paused_host( $now );
+		// Same split as the Scan status page: links of a domain paused after HTTP 429 are not due yet.
 		return array(
-			'links'          => ReportQuery::tab_counts( $links->count_by_status() ),
-			'audit'          => ( new AuditRepository() )->counts(),
-			'posts_queued'   => ( new SourceRepository() )->count_dirty(),
-			'links_due'      => $links->count_due( time() ),
-			'paused'         => (bool) $options->get( 'paused' ),
-			'last_run'       => is_array( $last ) && isset( $last['time'] ) ? gmdate( 'c', (int) $last['time'] ) : '',
-			'next_run'       => false === $next ? '' : gmdate( 'c', (int) $next ),
-			'cron_disabled'  => defined( 'DISABLE_WP_CRON' ) && DISABLE_WP_CRON,
+			'links'             => ReportQuery::tab_counts( $links->count_by_status() ),
+			'audit'             => ( new AuditRepository() )->counts(),
+			'posts_queued'      => ( new SourceRepository() )->count_dirty(),
+			'links_due'         => max( 0, $links->count_due( $now ) - $host_wait ),
+			'links_paused_host' => $host_wait,
+			'paused'            => (bool) $options->get( 'paused' ),
+			'last_run'          => is_array( $last ) && isset( $last['time'] ) ? gmdate( 'c', (int) $last['time'] ) : '',
+			'next_run'          => false === $next ? '' : gmdate( 'c', (int) $next ),
+			'cron_disabled'     => defined( 'DISABLE_WP_CRON' ) && DISABLE_WP_CRON,
 		);
 	}
 }

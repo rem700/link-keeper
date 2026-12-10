@@ -77,15 +77,15 @@ final class Abilities {
 	/**
 	 * Annotations for the ability meta.
 	 *
-	 * @param bool $readonly   Read-only.
+	 * @param bool $read_only  Read-only.
 	 * @param bool $idempotent Same result when repeated.
 	 * @return array<string, mixed>
 	 */
-	private static function meta( bool $readonly, bool $idempotent ): array {
+	private static function meta( bool $read_only, bool $idempotent ): array {
 		return array(
 			'show_in_rest' => true,
 			'annotations'  => array(
-				'readonly'    => $readonly,
+				'readonly'    => $read_only,
 				'destructive' => false,
 				'idempotent'  => $idempotent,
 			),

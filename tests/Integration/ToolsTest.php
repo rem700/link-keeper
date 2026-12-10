@@ -75,6 +75,30 @@ final class ToolsTest extends TestCase {
 		$this->assertStringContainsString( '"Plain, with comma"', $csv );
 	}
 
+	public function test_columns_match_rows_and_empty_csv_has_header(): void {
+		$export = new DataExport();
+		$this->assertSame( DataExport::LINK_FIELDS, array_keys( $export->links( array( 'tab' => 'all' ), 1 )[0] ) );
+		$this->assertSame( DataExport::AUDIT_FIELDS, array_keys( $export->audit( 'alt_missing', '', 1 )[0] ) );
+
+		$stream = fopen( 'php://memory', 'w+' );
+		CsvExport::write( $stream, array(), DataExport::LINK_FIELDS );
+		rewind( $stream );
+		$this->assertSame( "\xEF\xBB\xBF" . implode( ',', DataExport::LINK_FIELDS ) . "\n", stream_get_contents( $stream ) );
+	}
+
+	public function test_status_splits_links_of_paused_domains(): void {
+		global $wpdb;
+		Plugin::instance()->links()->schedule_all_now();
+		// Forget the short per-request pause of the hosts just checked.
+		$wpdb->query( 'DELETE FROM ' . \LinkKeeper\Database\Schema::table( \LinkKeeper\Database\Schema::HOSTS ) ); // phpcs:ignore WordPress.DB
+		( new \LinkKeeper\Repository\HostRepository() )->save( 'gone.example', time() + HOUR_IN_SECONDS, 1, 'timeout' );
+
+		$status = ( new DataExport() )->status( Plugin::instance()->options );
+
+		$this->assertSame( 1, $status['links_paused_host'] );
+		$this->assertSame( 2, $status['links_due'], 'Same number as "Links due for a check now" on the Scan status page.' );
+	}
+
 	public function test_wayback_lookup(): void {
 		$this->http_routes[ Wayback::ENDPOINT ] = array(
 			'headers'  => array(),

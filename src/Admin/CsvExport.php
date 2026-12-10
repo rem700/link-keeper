@@ -70,9 +70,11 @@ final class CsvExport {
 		if ( 'audit' === $what ) {
 			$filters = AuditTable::current_filters( array_merge( $this->plugin->auditor->enabled_checks(), array( 'dismissed' ) ) );
 			$rows    = $export->audit( $filters['check'], $filters['post_type'], 0, $filters['search'] );
+			$columns = DataExport::AUDIT_FIELDS;
 		} else {
 			$filters = ReportTable::current_filters();
 			$rows    = $export->links( $filters );
+			$columns = DataExport::LINK_FIELDS;
 		}
 
 		$name = sprintf( 'link-keeper-%s-%s.csv', $what, wp_date( 'Y-m-d' ) );
@@ -85,7 +87,7 @@ final class CsvExport {
 		if ( false === $out ) {
 			exit;
 		}
-		self::write( $out, $rows );
+		self::write( $out, $rows, $columns );
 		fclose( $out ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
 		exit;
 	}
@@ -93,15 +95,17 @@ final class CsvExport {
 	/**
 	 * Writes rows with a header line. A BOM lets Excel read UTF-8.
 	 *
-	 * @param resource                         $out  Stream.
-	 * @param array<int, array<string, mixed>> $rows Rows.
+	 * @param resource                         $out     Stream.
+	 * @param array<int, array<string, mixed>> $rows    Rows.
+	 * @param string[]                         $columns Header for an empty result (otherwise taken from the rows).
 	 */
-	public static function write( $out, array $rows ): void {
+	public static function write( $out, array $rows, array $columns = array() ): void {
 		fwrite( $out, "\xEF\xBB\xBF" ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fwrite
-		if ( array() === $rows ) {
+		$header = array() === $rows ? $columns : array_keys( $rows[0] );
+		if ( array() === $header ) {
 			return;
 		}
-		fputcsv( $out, array_keys( $rows[0] ), ',', '"', '' );
+		fputcsv( $out, $header, ',', '"', '' );
 		foreach ( $rows as $row ) {
 			fputcsv( $out, array_map( array( self::class, 'cell' ), array_values( $row ) ), ',', '"', '' );
 		}
