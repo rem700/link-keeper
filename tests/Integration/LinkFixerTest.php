@@ -178,4 +178,38 @@ final class LinkFixerTest extends TestCase {
 			$this->assertStringNotContainsString( '?', $snippet );
 		}
 	}
+
+	public function test_source_refuses_to_save_over_a_newer_edit(): void {
+		$id     = self::factory()->post->create( array( 'post_content' => 'one' ) );
+		$source = Plugin::instance()->indexer->source( 'post' );
+		$loaded = $source->load( $id );
+
+		global $wpdb;
+		$wpdb->update( $wpdb->posts, array( 'post_modified_gmt' => '2000-01-01 00:00:00' ), array( 'ID' => $id ) ); // phpcs:ignore WordPress.DB
+
+		$this->assertSame( 'changed_meanwhile', $source->save( $id, 'two', $loaded['version'] ) );
+		$this->assertSame( 'one', get_post_field( 'post_content', $id, 'raw' ) );
+	}
+
+	public function test_comment_source_refuses_to_save_over_a_newer_edit(): void {
+		$post    = self::factory()->post->create();
+		$comment = self::factory()->comment->create(
+			array(
+				'comment_post_ID' => $post,
+				'comment_content' => 'one',
+			)
+		);
+		$source  = Plugin::instance()->indexer->source( 'comment' );
+		$loaded  = $source->load( $comment );
+		wp_update_comment(
+			array(
+				'comment_ID'      => $comment,
+				'comment_content' => 'changed',
+			)
+		);
+
+		$this->assertSame( 'changed_meanwhile', $source->save( $comment, 'two', $loaded['version'] ) );
+		$this->assertNull( $source->save( $comment, 'three', md5( 'changed' ) ) );
+		$this->assertSame( 'three', get_comment( $comment )->comment_content );
+	}
 }

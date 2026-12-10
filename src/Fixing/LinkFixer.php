@@ -8,8 +8,6 @@
 namespace LinkKeeper\Fixing;
 
 use LinkKeeper\Extraction\Indexer;
-use LinkKeeper\Extraction\Sources\CommentSource;
-use LinkKeeper\Extraction\Sources\PostSource;
 use LinkKeeper\Repository\InstanceRepository;
 use LinkKeeper\Repository\LinkRepository;
 
@@ -253,7 +251,7 @@ final class LinkFixer {
 			return $entry;
 		}
 
-		$error = $this->store( $type, $id, $html, $loaded['modified'] );
+		$error = $this->store( $type, $id, $html, $loaded['version'] );
 		if ( null !== $error ) {
 			$entry['error'] = $error;
 			return $entry;
@@ -265,59 +263,31 @@ final class LinkFixer {
 	}
 
 	/**
-	 * Reads content of a post or comment.
+	 * Reads content of a post or comment for editing.
 	 *
 	 * @param string $type Source type.
 	 * @param int    $id   Object ID.
-	 * @return array{html:string, base:string, title:string, edit_url:string, modified:string}|null
+	 * @return array{html:string, base:string, title:string, edit_url:string, version:string}|null
 	 */
 	private function load( string $type, int $id ): ?array {
-		if ( PostSource::TYPE === $type ) {
-			clean_post_cache( $id );
-			$post = get_post( $id );
-			if ( ! $post instanceof \WP_Post ) {
-				return null;
-			}
-			$permalink = get_permalink( $post );
-			return array(
-				'html'     => (string) $post->post_content,
-				'base'     => is_string( $permalink ) ? $permalink : home_url( '/' ),
-				'title'    => '' !== $post->post_title ? $post->post_title : '#' . $id,
-				'edit_url' => (string) get_edit_post_link( $id, 'raw' ),
-				'modified' => (string) $post->post_modified_gmt,
-			);
-		}
-		if ( CommentSource::TYPE === $type ) {
-			clean_comment_cache( $id );
-			$comment = get_comment( $id );
-			if ( ! $comment instanceof \WP_Comment ) {
-				return null;
-			}
-			$permalink = get_permalink( (int) $comment->comment_post_ID );
-			return array(
-				'html'     => (string) $comment->comment_content,
-				'base'     => is_string( $permalink ) ? $permalink : home_url( '/' ),
-				/* translators: %s: post title. */
-				'title'    => sprintf( __( 'Comment on “%s”', 'link-keeper' ), get_the_title( (int) $comment->comment_post_ID ) ),
-				'edit_url' => (string) get_edit_comment_link( $id ),
-				'modified' => md5( (string) $comment->comment_content ),
-			);
-		}
-		return null;
+		$source = $this->indexer->source( $type );
+		return null === $source ? null : $source->load( $id );
 	}
 
 	/**
 	 * Saves new content, unless it was changed since it was read.
 	 *
-	 * @param string $type     Source type.
-	 * @param int    $id       Object ID.
-	 * @param string $html     New content.
-	 * @param string $modified Version marker read by load().
+	 * @param string $type    Source type.
+	 * @param int    $id      Object ID.
+	 * @param string $html    New content.
+	 * @param string $version Version marker read by load().
 	 * @return string|null Error code, or null on success.
 	 */
-	private function store( string $type, int $id, string $html, string $modified ): ?string {
-		global $wpdb;
-
+	private function store( string $type, int $id, string $html, string $version ): ?string {
+		$source = $this->indexer->source( $type );
+		if ( null === $source ) {
+			return 'missing';
+		}
 		// KSES must not run here: for users without unfiltered_html (e.g. multisite
 		// admins) it would strip iframes or scripts that the author put in the post.
 		// Only the URL is changed, and the new URL is validated above.
@@ -325,41 +295,8 @@ final class LinkFixer {
 		if ( $kses ) {
 			kses_remove_filters();
 		}
-
 		try {
-			if ( PostSource::TYPE === $type ) {
-				// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- must bypass caches to detect concurrent edits.
-				$current = (string) $wpdb->get_var( $wpdb->prepare( "SELECT post_modified_gmt FROM {$wpdb->posts} WHERE ID = %d", $id ) );
-				if ( $current !== $modified ) {
-					return 'changed_meanwhile';
-				}
-				$result = wp_update_post(
-					wp_slash(
-						array(
-							'ID'           => $id,
-							'post_content' => $html,
-						)
-					),
-					true
-				);
-				return is_wp_error( $result ) ? 'save_failed' : null;
-			}
-
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- must bypass caches to detect concurrent edits.
-			$current = (string) $wpdb->get_var( $wpdb->prepare( "SELECT comment_content FROM {$wpdb->comments} WHERE comment_ID = %d", $id ) );
-			if ( md5( $current ) !== $modified ) {
-				return 'changed_meanwhile';
-			}
-			$result = wp_update_comment(
-				wp_slash(
-					array(
-						'comment_ID'      => $id,
-						'comment_content' => $html,
-					)
-				),
-				true
-			);
-			return is_wp_error( $result ) || false === $result ? 'save_failed' : null;
+			return $source->save( $id, $html, $version );
 		} finally {
 			if ( $kses ) {
 				kses_init_filters();

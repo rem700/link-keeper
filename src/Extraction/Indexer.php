@@ -107,6 +107,15 @@ final class Indexer {
 	}
 
 	/**
+	 * Content provider for a source type.
+	 *
+	 * @param string $type Source type (post, comment).
+	 */
+	public function source( string $type ): ?Source {
+		return $this->providers[ $type ] ?? null;
+	}
+
+	/**
 	 * Hooks that mark content dirty.
 	 */
 	public function register_hooks(): void {

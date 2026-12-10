@@ -130,7 +130,7 @@ final class Plugin {
 
 		$this->indexer   = new Indexer( $this->options, $this->sources, $this->links, $this->instances );
 		$this->checker   = new LinkChecker( $this->options, $this->links, $hosts );
-		$this->auditor   = new Auditor( $this->options, $this->issues, $this->sources );
+		$this->auditor   = new Auditor( $this->options, $this->issues, $this->sources, $this->links );
 		$this->scheduler = new Scheduler( $this->options, $this->indexer, $this->checker, $this->auditor, $this->sources, $this->links );
 		$this->digest    = new WeeklyDigest( $this->options, $this->links, $this->issues );
 	}

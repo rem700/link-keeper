@@ -344,4 +344,99 @@ final class LinkRepository extends Repository {
 		return (int) $wpdb->query( $sql );
 		// phpcs:enable
 	}
+
+	/**
+	 * Published posts of the given types that no other post links to with an <a>.
+	 *
+	 * @param string[] $post_types Post types.
+	 * @param int[]    $skip       Post IDs never reported.
+	 * @return int[]
+	 */
+	public function published_posts_without_inbound_links( array $post_types, array $skip ): array {
+		global $wpdb;
+		if ( array() === $post_types ) {
+			return array();
+		}
+		$instances = Schema::table( Schema::INSTANCES );
+		$type_in   = self::placeholders( $post_types );
+		$skip      = self::ids( $skip );
+		$skip_sql  = array() === $skip ? '' : ' AND p.ID NOT IN (' . implode( ',', $skip ) . ')';
+
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- own tables; values prepared, IDs are integers.
+		$ids = $wpdb->get_col(
+			$wpdb->prepare(
+				"SELECT p.ID FROM {$wpdb->posts} p
+				WHERE p.post_status = 'publish' AND p.post_type IN ({$type_in}){$skip_sql}
+				AND NOT EXISTS (
+					SELECT 1 FROM {$this->table()} l
+					INNER JOIN {$instances} i ON i.link_id = l.id
+					WHERE l.target_post_id = p.ID AND i.element = 'a' AND i.source_type = 'post' AND i.source_id <> p.ID
+				)",
+				$post_types
+			)
+		);
+		// phpcs:enable
+		return array_map( 'intval', (array) $ids );
+	}
+
+	/**
+	 * Internal <a> links in posts whose target post is unknown (old slugs, redirects).
+	 *
+	 * @return array<int, array{url:string, final_url:string, source_id:int}>
+	 */
+	public function unresolved_internal_post_links(): array {
+		global $wpdb;
+		$instances = Schema::table( Schema::INSTANCES );
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own tables, no input.
+		$rows = $wpdb->get_results(
+			"SELECT DISTINCT l.url, l.final_url, i.source_id FROM {$this->table()} l INNER JOIN {$instances} i ON i.link_id = l.id
+			WHERE l.is_internal = 1 AND l.target_post_id IS NULL AND i.element = 'a' AND i.source_type = 'post'",
+			ARRAY_A
+		);
+		// phpcs:enable
+		return array_map(
+			static function ( array $row ): array {
+				return array(
+					'url'       => (string) $row['url'],
+					'final_url' => (string) $row['final_url'],
+					'source_id' => (int) $row['source_id'],
+				);
+			},
+			(array) $rows
+		);
+	}
+
+	/**
+	 * Recently broken links with one post that uses each.
+	 *
+	 * @param int $since Unix time; links that first failed earlier are left out.
+	 * @param int $limit Maximum rows.
+	 * @return array<int, array{url:string, post_id:int}>
+	 */
+	public function broken_since( int $since, int $limit ): array {
+		global $wpdb;
+		$instances = Schema::table( Schema::INSTANCES );
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own tables.
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT l.url, ( SELECT i.source_id FROM {$instances} i WHERE i.link_id = l.id AND i.source_type = 'post' LIMIT 1 ) AS post_id
+				FROM {$this->table()} l WHERE l.status = %s AND ( l.first_failed_at IS NULL OR l.first_failed_at >= %s )
+				ORDER BY l.first_failed_at DESC LIMIT %d",
+				LinkStatus::BROKEN,
+				self::time( $since ),
+				$limit
+			),
+			ARRAY_A
+		);
+		// phpcs:enable
+		return array_map(
+			static function ( array $row ): array {
+				return array(
+					'url'     => (string) $row['url'],
+					'post_id' => (int) $row['post_id'],
+				);
+			},
+			(array) $rows
+		);
+	}
 }

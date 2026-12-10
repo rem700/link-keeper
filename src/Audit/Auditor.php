@@ -7,9 +7,9 @@
 
 namespace LinkKeeper\Audit;
 
-use LinkKeeper\Database\Schema;
 use LinkKeeper\Extraction\Sources\PostSource;
 use LinkKeeper\Repository\AuditRepository;
+use LinkKeeper\Repository\LinkRepository;
 use LinkKeeper\Repository\SourceRepository;
 use LinkKeeper\Settings\Options;
 
@@ -55,16 +55,25 @@ final class Auditor {
 	private SourceRepository $sources;
 
 	/**
+	 * Links (orphan lookups).
+	 *
+	 * @var LinkRepository
+	 */
+	private LinkRepository $links;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param Options               $options Settings.
 	 * @param AuditRepository|null  $issues  Issues.
 	 * @param SourceRepository|null $sources Index queue.
+	 * @param LinkRepository|null   $links Links (orphan lookups).
 	 */
-	public function __construct( Options $options, ?AuditRepository $issues = null, ?SourceRepository $sources = null ) {
+	public function __construct( Options $options, ?AuditRepository $issues = null, ?SourceRepository $sources = null, ?LinkRepository $links = null ) {
 		$this->options = $options;
 		$this->issues  = $issues ?? new AuditRepository();
 		$this->sources = $sources ?? new SourceRepository();
+		$this->links   = $links ?? new LinkRepository();
 	}
 
 	/**
@@ -148,7 +157,7 @@ final class Auditor {
 		$issues = array();
 
 		if ( in_array( self::ALT_MISSING, $checks, true ) ) {
-			foreach ( self::images_without_alt( $content ) as $image ) {
+			foreach ( AltTextScanner::scan( $content ) as $image ) {
 				$issues[] = array(
 					'check_type' => $image['empty'] ? self::ALT_EMPTY : self::ALT_MISSING,
 					'detail'     => $image['src'],
@@ -172,93 +181,6 @@ final class Auditor {
 
 		// Remove rows of switched-off checks too, so the report matches the settings.
 		$this->issues->replace_for_object( 'post', $post->ID, array_values( array_diff( self::all_checks(), array( self::ORPHAN ) ) ), $issues );
-	}
-
-	/**
-	 * Images whose alt text is missing, or empty without being decorative.
-	 *
-	 * An empty alt is valid for decorative images and is reported separately;
-	 * an image that is the only content of a link needs alt text, so an empty
-	 * alt there counts as missing.
-	 *
-	 * @param string $html Content.
-	 * @return array<int, array{src:string, empty:bool}>
-	 */
-	public static function images_without_alt( string $html ): array {
-		if ( false === stripos( $html, '<img' ) ) {
-			return array();
-		}
-		$found     = array();
-		$processor = new \WP_HTML_Tag_Processor( $html );
-		$link_text = null; // Text seen inside the open <a>, null when outside a link.
-		$link_imgs = array(); // Empty-alt images inside the open <a>.
-
-		while ( $processor->next_token() ) {
-			$token = $processor->get_token_type();
-			if ( '#text' === $token && null !== $link_text ) {
-				$link_text .= trim( (string) $processor->get_modifiable_text() );
-				continue;
-			}
-			if ( '#tag' !== $token ) {
-				continue;
-			}
-			$tag = $processor->get_tag();
-			if ( 'A' === $tag ) {
-				if ( $processor->is_tag_closer() ) {
-					foreach ( $link_imgs as $src ) {
-						$found[] = array(
-							'src'   => $src,
-							'empty' => '' !== $link_text,
-						);
-					}
-					$link_text = null;
-					$link_imgs = array();
-				} else {
-					$link_text = '';
-					$link_imgs = array();
-				}
-				continue;
-			}
-			if ( 'IMG' !== $tag ) {
-				continue;
-			}
-			$src = trim( (string) $processor->get_attribute( 'src' ) );
-			if ( '' === $src ) {
-				continue;
-			}
-			$alt = $processor->get_attribute( 'alt' );
-			if ( true === $alt ) {
-				$alt = ''; // <img alt> is the same as alt="".
-			}
-			if ( null === $alt ) {
-				$found[] = array(
-					'src'   => $src,
-					'empty' => false,
-				);
-				if ( null !== $link_text ) {
-					$link_text .= 'img';
-				}
-			} elseif ( '' === trim( (string) $alt ) ) {
-				if ( null !== $link_text ) {
-					$link_imgs[] = $src;
-				} else {
-					$found[] = array(
-						'src'   => $src,
-						'empty' => true,
-					);
-				}
-			} elseif ( null !== $link_text ) {
-				$link_text .= 'img';
-			}
-		}
-		// Unclosed link at the end of the content.
-		foreach ( $link_imgs as $src ) {
-			$found[] = array(
-				'src'   => $src,
-				'empty' => '' !== (string) $link_text,
-			);
-		}
-		return $found;
 	}
 
 	/**
@@ -311,14 +233,10 @@ final class Auditor {
 	 * @return int[]
 	 */
 	public function find_orphans(): array {
-		global $wpdb;
 		$types = $this->options->post_types();
 		if ( array() === $types ) {
 			return array();
 		}
-		$links     = Schema::table( Schema::LINKS );
-		$instances = Schema::table( Schema::INSTANCES );
-		$type_in   = implode( ', ', array_fill( 0, count( $types ), '%s' ) );
 
 		$skip = array_filter(
 			array(
@@ -332,24 +250,9 @@ final class Auditor {
 		 *
 		 * @param int[] $skip Post IDs.
 		 */
-		$skip     = array_map( 'intval', (array) apply_filters( 'lkeeper_audit_orphan_exclude', array_values( $skip ) ) );
-		$skip_sql = array() === $skip ? '' : ' AND p.ID NOT IN (' . implode( ',', $skip ) . ')';
+		$skip = array_map( 'intval', (array) apply_filters( 'lkeeper_audit_orphan_exclude', array_values( $skip ) ) );
 
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- own tables; values prepared, IDs are integers.
-		$ids = $wpdb->get_col(
-			$wpdb->prepare(
-				"SELECT p.ID FROM {$wpdb->posts} p
-				WHERE p.post_status = 'publish' AND p.post_type IN ({$type_in}){$skip_sql}
-				AND NOT EXISTS (
-					SELECT 1 FROM {$links} l
-					INNER JOIN {$instances} i ON i.link_id = l.id
-					WHERE l.target_post_id = p.ID AND i.element = 'a' AND i.source_type = 'post' AND i.source_id <> p.ID
-				)",
-				$types
-			)
-		);
-		// phpcs:enable
-		$ids = array_map( 'intval', (array) $ids );
+		$ids = $this->links->published_posts_without_inbound_links( $types, $skip );
 		if ( array() === $ids ) {
 			return array();
 		}
@@ -365,19 +268,10 @@ final class Auditor {
 	 */
 	private function posts_linked_by_old_url(): array {
 		global $wpdb;
-		$links     = Schema::table( Schema::LINKS );
-		$instances = Schema::table( Schema::INSTANCES );
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own tables, no input.
-		$rows = $wpdb->get_results(
-			"SELECT DISTINCT l.url, l.final_url, i.source_id FROM {$links} l INNER JOIN {$instances} i ON i.link_id = l.id
-			WHERE l.is_internal = 1 AND l.target_post_id IS NULL AND i.element = 'a' AND i.source_type = 'post'",
-			ARRAY_A
-		);
-		// phpcs:enable
-
+		$rows    = $this->links->unresolved_internal_post_links();
 		$linked  = array();
 		$by_slug = array();
-		foreach ( (array) $rows as $row ) {
+		foreach ( $rows as $row ) {
 			$target = 0;
 			$final  = (string) $row['final_url'];
 			if ( '' !== $final ) {

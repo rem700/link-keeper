@@ -7,13 +7,13 @@
 
 namespace LinkKeeper\Tests\Unit;
 
-use LinkKeeper\Audit\Auditor;
+use LinkKeeper\Audit\AltTextScanner;
 use LinkKeeper\Tests\TestCase;
 
 /**
- * @covers \LinkKeeper\Audit\Auditor::images_without_alt
+ * @covers \LinkKeeper\Audit\AltTextScanner
  */
-final class AuditorTest extends TestCase {
+final class AltTextScannerTest extends TestCase {
 
 	/**
 	 * @dataProvider provide_images
@@ -22,7 +22,7 @@ final class AuditorTest extends TestCase {
 	 * @param array<int, array{src:string, empty:bool}> $expected Result.
 	 */
 	public function test_images_without_alt( string $html, array $expected ): void {
-		$this->assertSame( $expected, Auditor::images_without_alt( $html ) );
+		$this->assertSame( $expected, AltTextScanner::scan( $html ) );
 	}
 
 	/**

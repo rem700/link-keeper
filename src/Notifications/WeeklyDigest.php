@@ -11,7 +11,6 @@ use LinkKeeper\Admin\Admin;
 use LinkKeeper\Admin\Labels;
 use LinkKeeper\Audit\Auditor;
 use LinkKeeper\Checking\LinkStatus;
-use LinkKeeper\Database\Schema;
 use LinkKeeper\Repository\AuditRepository;
 use LinkKeeper\Repository\LinkRepository;
 use LinkKeeper\Settings\Options;
@@ -223,24 +222,9 @@ final class WeeklyDigest {
 	 * @return array<int, array{url:string, title:string}>
 	 */
 	private function new_broken( int $since ): array {
-		global $wpdb;
-		$links     = Schema::table( Schema::LINKS );
-		$instances = Schema::table( Schema::INSTANCES );
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own tables.
-		$rows = $wpdb->get_results(
-			$wpdb->prepare(
-				"SELECT l.url, ( SELECT i.source_id FROM {$instances} i WHERE i.link_id = l.id AND i.source_type = 'post' LIMIT 1 ) AS post_id
-				FROM {$links} l WHERE l.status = %s AND ( l.first_failed_at IS NULL OR l.first_failed_at >= %s )
-				ORDER BY l.first_failed_at DESC LIMIT %d",
-				LinkStatus::BROKEN,
-				Time::mysql( $since ),
-				self::LIST_LIMIT
-			),
-			ARRAY_A
-		);
-		// phpcs:enable
-		$out = array();
-		foreach ( (array) $rows as $row ) {
+		$rows = $this->links->broken_since( $since, self::LIST_LIMIT );
+		$out  = array();
+		foreach ( $rows as $row ) {
 			$out[] = array(
 				'url'   => (string) $row['url'],
 				'title' => empty( $row['post_id'] ) ? '' : self::plain( get_the_title( (int) $row['post_id'] ) ),
