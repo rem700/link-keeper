@@ -127,6 +127,21 @@ final class AuditTest extends TestCase {
 		$this->assertSame( array( $lonely . ':' ), $this->rows( Auditor::ORPHAN ) );
 	}
 
+	public function test_link_to_an_old_slug_counts(): void {
+		$moved = self::factory()->post->create( array( 'post_name' => 'old-name' ) );
+		wp_update_post(
+			array(
+				'ID'        => $moved,
+				'post_name' => 'new-name',
+			)
+		);
+		$this->assertSame( 'old-name', get_post_meta( $moved, '_wp_old_slug', true ) );
+		self::factory()->post->create( array( 'post_content' => '<a href="' . home_url( '/old-name/' ) . '">moved</a>' ) );
+		$this->run_queue();
+
+		$this->assertNotContains( $moved . ':', $this->rows( Auditor::ORPHAN ), 'WordPress redirects the old slug to the post.' );
+	}
+
 	public function test_orphans_wait_for_indexing(): void {
 		self::factory()->post->create();
 		$this->assertFalse( Plugin::instance()->auditor->maybe_refresh_orphans( true ), 'Not while posts are waiting to be indexed.' );

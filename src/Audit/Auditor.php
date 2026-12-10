@@ -340,6 +340,55 @@ final class Auditor {
 			)
 		);
 		// phpcs:enable
-		return array_map( 'intval', (array) $ids );
+		$ids = array_map( 'intval', (array) $ids );
+		if ( array() === $ids ) {
+			return array();
+		}
+		return array_values( array_diff( $ids, $this->posts_linked_by_old_url() ) );
+	}
+
+	/**
+	 * Posts that other posts link to through an address with no known target:
+	 * an old slug (WordPress redirects it to the post) or another URL whose
+	 * redirect ends on the post.
+	 *
+	 * @return int[]
+	 */
+	private function posts_linked_by_old_url(): array {
+		global $wpdb;
+		$links     = Schema::table( Schema::LINKS );
+		$instances = Schema::table( Schema::INSTANCES );
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own tables, no input.
+		$rows = $wpdb->get_results(
+			"SELECT DISTINCT l.url, l.final_url, i.source_id FROM {$links} l INNER JOIN {$instances} i ON i.link_id = l.id
+			WHERE l.is_internal = 1 AND l.target_post_id IS NULL AND i.element = 'a' AND i.source_type = 'post'",
+			ARRAY_A
+		);
+		// phpcs:enable
+
+		$linked  = array();
+		$by_slug = array();
+		foreach ( (array) $rows as $row ) {
+			$target = 0;
+			$final  = (string) $row['final_url'];
+			if ( '' !== $final ) {
+				$target = url_to_postid( $final );
+			}
+			if ( 0 === $target ) {
+				$path = trim( (string) wp_parse_url( (string) $row['url'], PHP_URL_PATH ), '/' );
+				$slug = '' === $path ? '' : sanitize_title( rawurldecode( basename( $path ) ) );
+				if ( '' !== $slug ) {
+					if ( ! isset( $by_slug[ $slug ] ) ) {
+						// phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.SlowDBQuery.slow_db_query_meta_key,WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- one lookup per distinct slug.
+						$by_slug[ $slug ] = (int) $wpdb->get_var( $wpdb->prepare( "SELECT post_id FROM {$wpdb->postmeta} WHERE meta_key = '_wp_old_slug' AND meta_value = %s ORDER BY meta_id DESC LIMIT 1", $slug ) );
+					}
+					$target = $by_slug[ $slug ];
+				}
+			}
+			if ( $target > 0 && (int) $row['source_id'] !== $target ) {
+				$linked[ $target ] = true;
+			}
+		}
+		return array_keys( $linked );
 	}
 }
