@@ -1,0 +1,16 @@
+# Static analysis. Run: composer analyse
+includes:
+	- phpstan-baseline.neon
+
+parameters:
+	level: 6
+	phpVersion: 80000
+	paths:
+		- link-keeper.php
+		- uninstall.php
+		- src
+	scanFiles:
+		- vendor/php-stubs/wp-cli-stubs/wp-cli-stubs.php
+	bootstrapFiles:
+		- tests/phpstan-bootstrap.php
+	treatPhpDocTypesAsCertain: false
