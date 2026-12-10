@@ -126,7 +126,7 @@ final class WeeklyDigest {
 		$broken  = (int) ( $counts[ LinkStatus::BROKEN ] ?? 0 );
 		$manual  = (int) ( $counts[ LinkStatus::MANUAL ] ?? 0 ) + (int) ( $counts[ LinkStatus::TIMEOUT ] ?? 0 );
 		$total   = array_sum( $counts );
-		$site    = wp_specialchars_decode( (string) get_bloginfo( 'name' ), ENT_QUOTES );
+		$site    = self::plain( (string) get_bloginfo( 'name' ) );
 		$lines   = array();
 		$lines[] = sprintf(
 			/* translators: %s: site name. */
@@ -217,9 +217,19 @@ final class WeeklyDigest {
 		foreach ( (array) $rows as $row ) {
 			$out[] = array(
 				'url'   => (string) $row['url'],
-				'title' => empty( $row['post_id'] ) ? '' : wp_specialchars_decode( get_the_title( (int) $row['post_id'] ), ENT_QUOTES ),
+				'title' => empty( $row['post_id'] ) ? '' : self::plain( get_the_title( (int) $row['post_id'] ) ),
 			);
 		}
 		return $out;
+	}
+
+	/**
+	 * Text for a plain-text email: get_the_title() and the site name come with
+	 * HTML entities from wptexturize (&#171; &#8212;), which mail shows as is.
+	 *
+	 * @param string $text Text with HTML entities.
+	 */
+	private static function plain( string $text ): string {
+		return html_entity_decode( wp_strip_all_tags( $text ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
 	}
 }

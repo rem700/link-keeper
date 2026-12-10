@@ -77,7 +77,7 @@ final class WeeklyDigestTest extends TestCase {
 		$this->http_routes['https://gone.example/'] = self::response( 404 );
 		self::factory()->post->create(
 			array(
-				'post_title'   => 'Dog breeds',
+				'post_title'   => 'Dog breeds -- "war" dogs',
 				'post_content' => '<a href="https://gone.example/a">a</a>',
 			)
 		);
@@ -90,7 +90,8 @@ final class WeeklyDigestTest extends TestCase {
 
 		$this->assertStringContainsString( '1 broken link', $message['subject'] );
 		$this->assertStringContainsString( 'https://gone.example/a', $message['body'] );
-		$this->assertStringContainsString( 'Dog breeds', $message['body'] );
+		$this->assertStringContainsString( 'Dog breeds — “war” dogs', $message['body'], 'Plain text, no HTML entities.' );
+		$this->assertStringNotContainsString( '&#', $message['body'] );
 		$this->assertStringContainsString( 'page=link-keeper', $message['body'] );
 	}
 
