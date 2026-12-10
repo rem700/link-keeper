@@ -99,6 +99,8 @@ final class Admin {
 		add_action( 'admin_post_' . ReportPage::ACTION_APPLY, array( $this->report, 'handle_apply' ) );
 		add_action( 'admin_post_' . StatusPage::ACTION, array( $this->status, 'handle_action' ) );
 		add_action( 'admin_post_' . AuditPage::ACTION, array( $this->audit, 'handle_action' ) );
+		add_action( 'admin_post_' . ReportPage::ACTION_WAYBACK, array( $this->report, 'handle_wayback' ) );
+		add_action( 'admin_post_' . CsvExport::ACTION, array( new CsvExport( $this->plugin ), 'handle' ) );
 		add_filter( 'plugin_action_links_' . plugin_basename( LKEEPER_FILE ), array( $this, 'action_links' ) );
 		add_filter( 'set_screen_option_lkeeper_per_page', array( self::class, 'save_per_page' ), 10, 3 );
 	}
@@ -264,6 +266,17 @@ final class Admin {
 			case 'restored':
 				/* translators: %d: number of issues. */
 				$text = sprintf( _n( '%d issue shown again.', '%d issues shown again.', $n, 'link-keeper' ), $n );
+				break;
+			case 'wayback':
+				$text = __( 'A saved copy was found in the Web Archive. Check it, then apply the replacement below.', 'link-keeper' );
+				break;
+			case 'wayback_none':
+				$type = 'warning';
+				$text = __( 'The Web Archive has no saved copy of this URL.', 'link-keeper' );
+				break;
+			case 'wayback_error':
+				$type = 'error';
+				$text = __( 'The Web Archive could not be reached. Try again later.', 'link-keeper' );
 				break;
 			case 'digest':
 				$type = $n ? 'success' : 'error';

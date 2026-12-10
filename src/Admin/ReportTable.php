@@ -291,6 +291,25 @@ final class ReportTable extends \WP_List_Table {
 			$actions['unlink'] = $this->confirm_link( LinkFixer::OP_UNLINK, $id, __( 'Remove link', 'link-keeper' ) );
 		}
 		$actions['replace'] = $this->confirm_link( LinkFixer::OP_REPLACE, $id, __( 'Replace URL', 'link-keeper' ) );
+		if ( in_array( $item['status'], LinkStatus::failures(), true ) && ! (int) $item['is_internal'] ) {
+			$actions['wayback'] = sprintf(
+				'<a href="%1$s" title="%2$s">%3$s</a>',
+				esc_url(
+					wp_nonce_url(
+						add_query_arg(
+							array(
+								'action'   => ReportPage::ACTION_WAYBACK,
+								'link_ids' => $id,
+							),
+							admin_url( 'admin-post.php' )
+						),
+						ReportPage::NONCE_WAYBACK
+					)
+				),
+				esc_attr__( 'Sends this URL to archive.org to find a saved copy', 'link-keeper' ),
+				esc_html__( 'Find in Web Archive', 'link-keeper' )
+			);
+		}
 		if ( ! empty( $item['final_url'] ) && LinkStatus::REDIRECT === $item['status'] ) {
 			$actions['final'] = $this->confirm_link( LinkFixer::OP_FINAL, $id, __( 'Use final URL', 'link-keeper' ) );
 		}

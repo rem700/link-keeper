@@ -8,6 +8,7 @@
 namespace LinkKeeper\Admin;
 
 use LinkKeeper\Fixing\LinkFixer;
+use LinkKeeper\Fixing\Wayback;
 use LinkKeeper\Plugin;
 
 defined( 'ABSPATH' ) || exit;
@@ -25,6 +26,9 @@ final class ReportPage {
 	public const ACTION_APPLY = 'lkeeper_apply';
 	public const NONCE_LINK   = 'lkeeper_link';
 	public const NONCE_APPLY  = 'lkeeper_apply';
+
+	public const ACTION_WAYBACK = 'lkeeper_wayback';
+	public const NONCE_WAYBACK  = 'lkeeper_wayback';
 
 	private const IMMEDIATE = array( 'recheck', 'ignore', 'unignore' );
 	private const CONFIRMED = array( LinkFixer::OP_UNLINK, LinkFixer::OP_REPLACE, LinkFixer::OP_FINAL );
@@ -140,6 +144,38 @@ final class ReportPage {
 			$this->redirect( array( 'lkeeper_msg' => 'nothing' ) );
 		}
 		$this->redirect( $this->run_immediate( $op, $ids ) );
+	}
+
+	/**
+	 * "Find in Web Archive" (admin-post.php): one lookup for one link, then the
+	 * usual Replace URL preview with the snapshot filled in. Nothing is saved here.
+	 */
+	public function handle_wayback(): void {
+		Admin::verify( self::NONCE_WAYBACK );
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- verified above; absint in parse_ids.
+		$ids = isset( $_GET['link_ids'] ) ? self::parse_ids( wp_unslash( $_GET['link_ids'] ) ) : array();
+		$row = array() === $ids ? null : $this->plugin->links()->find( $ids[0] );
+		if ( null === $row ) {
+			$this->redirect( array( 'lkeeper_msg' => 'nothing' ) );
+		}
+
+		$found = ( new Wayback() )->lookup( (string) $row['url'] );
+		if ( is_wp_error( $found ) ) {
+			$this->redirect( array( 'lkeeper_msg' => 'wayback_error' ) );
+		}
+		if ( null === $found ) {
+			$this->redirect( array( 'lkeeper_msg' => 'wayback_none' ) );
+		}
+		wp_safe_redirect(
+			add_query_arg(
+				array(
+					'new_url'     => rawurlencode( $found['url'] ),
+					'lkeeper_msg' => 'wayback',
+				),
+				self::confirm_url( LinkFixer::OP_REPLACE, array( (int) $row['id'] ) )
+			)
+		);
+		exit;
 	}
 
 	/**
@@ -285,6 +321,23 @@ final class ReportPage {
 		}
 
 		$table->views();
+		printf(
+			'<p class="lkeeper-export"><a class="button" href="%1$s">%2$s</a></p>',
+			esc_url(
+				CsvExport::url(
+					'links',
+					array(
+						'tab'       => $filters['tab'],
+						'element'   => $filters['element'],
+						'scope'     => $filters['scope'],
+						'post_type' => $filters['post_type'],
+						'source'    => $filters['source_id'] > 0 ? $filters['source_type'] . ':' . $filters['source_id'] : '',
+						's'         => $filters['search'],
+					)
+				)
+			),
+			esc_html__( 'Download CSV', 'link-keeper' )
+		);
 		echo '<form method="get">';
 		printf( '<input type="hidden" name="page" value="%s" />', esc_attr( Admin::SLUG ) );
 		printf( '<input type="hidden" name="tab" value="%s" />', esc_attr( $filters['tab'] ) );
@@ -348,6 +401,7 @@ final class ReportPage {
 
 		$back = Admin::url( Admin::SLUG );
 		echo '<div class="wrap lkeeper">';
+		Admin::print_notice();
 
 		if ( ! in_array( $op, self::CONFIRMED, true ) || array() === $ids ) {
 			echo '<h1>' . esc_html__( 'Link report', 'link-keeper' ) . '</h1>';
