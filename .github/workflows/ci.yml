@@ -39,6 +39,10 @@ jobs:
           - php: '8.0'
             wp: '6.9'
           - php: '8.3'
+            wp: '7.2'
+          - php: '8.4'
+            wp: 'latest'
+          - php: '8.5'
             wp: 'latest'
     services:
       mysql:
@@ -89,3 +93,17 @@ jobs:
         env:
           WP_PHPUNIT__TESTS_CONFIG: /tmp/wp-tests-config.php
         run: vendor/bin/phpunit
+
+  plugin-check:
+    name: Plugin Check (WordPress.org)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build the release folder (files from .distignore left out)
+        run: |
+          mkdir -p build/link-keeper
+          rsync -a --exclude-from=.distignore --exclude=build ./ build/link-keeper/
+      - uses: wordpress/plugin-check-action@v1
+        with:
+          build-dir: build/link-keeper
+          slug: link-keeper

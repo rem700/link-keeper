@@ -82,6 +82,9 @@ final class Abilities {
 	 */
 	private static function meta( bool $read_only, bool $idempotent ): array {
 		return array(
+			// WordPress 7.1+: generally available to clients such as the MCP Adapter.
+			// Exposure is not permission: every ability still checks the capability.
+			'public'       => true,
 			'show_in_rest' => true,
 			'annotations'  => array(
 				'readonly'    => $read_only,
@@ -92,12 +95,81 @@ final class Abilities {
 	}
 
 	/**
+	 * Schema of a list of rows.
+	 *
+	 * @param array<string, array<string, mixed>> $properties Row fields.
+	 * @return array<string, mixed>
+	 */
+	private static function rows_schema( array $properties ): array {
+		return array(
+			'type'  => 'array',
+			'items' => array(
+				'type'       => 'object',
+				'properties' => $properties,
+			),
+		);
+	}
+
+	/**
 	 * Abilities.
 	 */
 	public function register_abilities(): void {
-		$row_schema = array(
-			'type'  => 'array',
-			'items' => array( 'type' => 'object' ),
+		$link_rows  = self::rows_schema(
+			array(
+				'id'           => array( 'type' => 'integer' ),
+				'url'          => array( 'type' => 'string' ),
+				'status'       => array(
+					'type'        => 'string',
+					'description' => 'pending, ok, redirect, suspect, broken, timeout, manual, ignored or excluded.',
+				),
+				'reason'       => array(
+					'type'        => 'string',
+					'description' => 'Why the link has this status, in the site language.',
+				),
+				'http_code'    => array(
+					'type'        => array( 'integer', 'string' ),
+					'description' => 'Last HTTP status code; empty string when there was no HTTP answer.',
+				),
+				'final_url'    => array(
+					'type'        => 'string',
+					'description' => 'Where redirects end; empty when the link does not redirect.',
+				),
+				'internal'     => array(
+					'type' => 'string',
+					'enum' => array( 'yes', 'no' ),
+				),
+				'elements'     => array(
+					'type'        => 'string',
+					'description' => 'Comma-separated HTML elements the URL appears in (a, img, iframe, embed...).',
+				),
+				'post_ids'     => array(
+					'type'        => 'string',
+					'description' => 'Comma-separated IDs of the posts that use the link.',
+				),
+				'posts'        => array(
+					'type'        => 'string',
+					'description' => 'Titles of those posts, separated by " | ".',
+				),
+				'last_checked' => array(
+					'type'        => 'string',
+					'description' => 'Time of the last check (UTC, Y-m-d H:i:s); empty if never checked.',
+				),
+			)
+		);
+		$audit_rows = self::rows_schema(
+			array(
+				'id'        => array( 'type' => 'integer' ),
+				'check'     => array( 'type' => 'string' ),
+				'post_id'   => array( 'type' => 'integer' ),
+				'title'     => array( 'type' => 'string' ),
+				'post_type' => array( 'type' => 'string' ),
+				'detail'    => array( 'type' => 'string' ),
+				'edit_url'  => array( 'type' => 'string' ),
+			)
+		);
+		$counts     = array(
+			'type'                 => 'object',
+			'additionalProperties' => array( 'type' => 'integer' ),
 		);
 
 		wp_register_ability(
@@ -106,7 +178,29 @@ final class Abilities {
 				'label'               => __( 'Get link scan status', 'link-keeper' ),
 				'description'         => __( 'Counts of links by status, open content audit issues by check, and the state of the background queue.', 'link-keeper' ),
 				'category'            => self::CATEGORY,
-				'output_schema'       => array( 'type' => 'object' ),
+				'output_schema'       => array(
+					'type'       => 'object',
+					'properties' => array(
+						'links'             => $counts + array( 'description' => 'Links per report tab.' ),
+						'audit'             => $counts + array( 'description' => 'Open audit issues per check.' ),
+						'posts_queued'      => array( 'type' => 'integer' ),
+						'links_due'         => array( 'type' => 'integer' ),
+						'links_paused_host' => array(
+							'type'        => 'integer',
+							'description' => 'Due links waiting for a rate-limited domain.',
+						),
+						'paused'            => array( 'type' => 'boolean' ),
+						'last_run'          => array(
+							'type'        => 'string',
+							'description' => 'ISO 8601 time of the last background run; empty if none yet.',
+						),
+						'next_run'          => array(
+							'type'        => 'string',
+							'description' => 'ISO 8601 time of the next scheduled run; empty if none.',
+						),
+						'cron_disabled'     => array( 'type' => 'boolean' ),
+					),
+				),
 				'execute_callback'    => function () {
 					return $this->plugin->export()->status( $this->plugin->options );
 				},
@@ -145,7 +239,7 @@ final class Abilities {
 					'additionalProperties' => false,
 					'default'              => array(),
 				),
-				'output_schema'       => $row_schema,
+				'output_schema'       => $link_rows,
 				'execute_callback'    => function ( $input = array() ) {
 					$input = is_array( $input ) ? $input : array();
 					return $this->plugin->export()->links(
@@ -189,7 +283,7 @@ final class Abilities {
 					'additionalProperties' => false,
 					'default'              => array(),
 				),
-				'output_schema'       => $row_schema,
+				'output_schema'       => $audit_rows,
 				'execute_callback'    => function ( $input = array() ) {
 					$input = is_array( $input ) ? $input : array();
 					return $this->plugin->export()->audit(

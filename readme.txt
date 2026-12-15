@@ -2,9 +2,9 @@
 Contributors: rem700
 Tags: broken links, link checker, 404, content audit, seo
 Requires at least: 6.9
-Tested up to: 6.9
+Tested up to: 7.2
 Requires PHP: 8.0
-Stable tag: 0.5.0
+Stable tag: 0.6.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -27,9 +27,22 @@ Link Keeper finds broken links, redirects and problem URLs in your posts, pages 
 
 **Privacy.** Link Keeper sends no data to its authors or any third-party service. To check an external link, your server requests that URL directly, so the linked site sees your server's IP address and the plugin's user agent. The "Find in Web Archive" button sends that one URL to archive.org, only when you click it; nothing is sent to archive.org in the background.
 
-Development version: stage 5 (Wayback, Abilities API, WP-CLI, CSV).
+== External services ==
+
+Link Keeper has no service of its own and sends nothing to its authors. To check links it requests the linked URLs from your server, as any link checker must. Besides that, two third-party services can be contacted:
+
+**YouTube oEmbed (youtube.com).** Links to YouTube videos are checked through YouTube's public oEmbed endpoint instead of loading the video page. When such a link is checked in the background, the video URL is sent to `https://www.youtube.com/oembed`, along with your server's IP address and the plugin's user agent. Nothing is sent if your content has no YouTube links. [YouTube Terms of Service](https://www.youtube.com/t/terms), [Google Privacy Policy](https://policies.google.com/privacy).
+
+**Internet Archive Wayback Machine (archive.org).** Only when you click "Find in Web Archive" on a broken link, that one URL is sent to `https://archive.org/wayback/available` to find the latest saved copy. Nothing is sent to archive.org in the background. [Internet Archive Terms of Use and Privacy Policy](https://archive.org/about/terms.php).
 
 == Changelog ==
+
+= 0.6.0 =
+* Site Health: a test that warns when background checks are paused, stopped after a site overload, or have not run for 30 minutes while work is waiting (with advice for sites with DISABLE_WP_CRON), and a Link Keeper section in Site Health → Info.
+* Suggested text for the privacy policy (Settings → Privacy → Policy Guide).
+* Abilities are marked public for clients such as the MCP Adapter (WordPress 7.1+) and describe their output fields. Permissions are unchanged: every ability still needs the Link Keeper capability.
+* Security: when an internal link redirects to another host, private network addresses are refused from that point on.
+* Readme: "External services" section (YouTube oEmbed, Internet Archive). Tested with WordPress 7.2.
 
 = 0.5.0 =
 * "Find in Web Archive" row action for broken external links: looks up the latest saved copy on archive.org (only on click) and opens the replace preview with it.

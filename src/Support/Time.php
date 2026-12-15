@@ -31,4 +31,13 @@ final class Time {
 	public static function from_mysql( ?string $value ): int {
 		return empty( $value ) ? 0 : (int) strtotime( $value . ' UTC' );
 	}
+
+	/**
+	 * Date and time in the site's formats and time zone.
+	 *
+	 * @param int $timestamp Unix time.
+	 */
+	public static function format( int $timestamp ): string {
+		return (string) wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $timestamp );
+	}
 }
