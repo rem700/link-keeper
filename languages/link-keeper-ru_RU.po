@@ -14,9 +14,7 @@ msgstr ""
 "X-Domain: link-keeper\n"
 
 #. Plugin Name of the plugin
-#: src/Abilities/Abilities.php:63
-#: src/Admin/Admin.php:131
-#: src/Admin/Admin.php:132
+#: src/Abilities/Abilities.php:63 src/Admin/Admin.php:131 src/Admin/Admin.php:132 src/Health/SiteHealth.php:178 src/Plugin.php:261 link-keeper.php
 msgid "Link Keeper"
 msgstr "Link Keeper"
 
@@ -24,68 +22,59 @@ msgstr "Link Keeper"
 msgid "Broken links and content audit of this site."
 msgstr "Битые ссылки и аудит содержимого этого сайта."
 
-#: src/Abilities/Abilities.php:106
+#: src/Abilities/Abilities.php:178
 msgid "Get link scan status"
 msgstr "Состояние проверки ссылок"
 
-#: src/Abilities/Abilities.php:107
+#: src/Abilities/Abilities.php:179
 msgid "Counts of links by status, open content audit issues by check, and the state of the background queue."
 msgstr "Число ссылок по статусам, открытые проблемы аудита по проверкам и состояние фоновой очереди."
 
-#: src/Abilities/Abilities.php:121
+#: src/Abilities/Abilities.php:215
 msgid "List checked links"
 msgstr "Список проверенных ссылок"
 
-#: src/Abilities/Abilities.php:122
+#: src/Abilities/Abilities.php:216
 msgid "Links found in posts with their check status, reason and the posts that use them. A link is reported broken only after a repeated failed check."
 msgstr "Ссылки из записей со статусом проверки, причиной и записями, где они используются. Ссылка считается битой только после повторной неудачной проверки."
 
-#: src/Abilities/Abilities.php:170
+#: src/Abilities/Abilities.php:264
 msgid "List content audit issues"
 msgstr "Список проблем аудита содержимого"
 
-#: src/Abilities/Abilities.php:171
+#: src/Abilities/Abilities.php:265
 msgid "Posts with images without alt text, no featured image, no meta description, or no internal links pointing to them (orphans). Hidden issues are not included."
 msgstr "Записи с изображениями без alt, без изображения записи, без мета-описания или без внутренних ссылок на них (сироты). Скрытые проблемы не включаются."
 
-#: src/Abilities/Abilities.php:209
+#: src/Abilities/Abilities.php:303
 msgid "Recheck links now"
 msgstr "Перепроверить ссылки сейчас"
 
-#: src/Abilities/Abilities.php:210
+#: src/Abilities/Abilities.php:304
 msgid "Checks the given links right away (up to 15 seconds); the rest are checked in the background. Does not change any content."
 msgstr "Сразу проверяет указанные ссылки (до 15 секунд), остальные проверяются в фоне. Содержимое не меняется."
 
-#: src/Admin/Admin.php:139
-#: src/Admin/ReportPage.php:304
-#: src/Admin/ReportPage.php:408
+#: src/Admin/Admin.php:139 src/Admin/ReportPage.php:304 src/Admin/ReportPage.php:408
 msgid "Link report"
 msgstr "Отчёт о ссылках"
 
-#: src/Admin/Admin.php:141
-#: src/Admin/AuditPage.php:133
-#: src/Admin/SettingsPage.php:184
+#: src/Admin/Admin.php:141 src/Admin/AuditPage.php:133 src/Admin/SettingsPage.php:184
 msgid "Content audit"
 msgstr "Аудит контента"
 
-#: src/Admin/Admin.php:143
-#: src/Admin/StatusPage.php:131
+#: src/Admin/Admin.php:143 src/Admin/StatusPage.php:131
 msgid "Scan status"
 msgstr "Состояние проверки"
 
-#: src/Admin/Admin.php:143
-#: src/Admin/ReportPage.php:372
-#: src/Admin/ReportTable.php:126
+#: src/Admin/Admin.php:143 src/Admin/ReportPage.php:372 src/Admin/ReportTable.php:126
 msgid "Status"
 msgstr "Состояние"
 
-#: src/Admin/Admin.php:144
-#: src/Admin/SettingsPage.php:125
+#: src/Admin/Admin.php:144 src/Admin/SettingsPage.php:125
 msgid "Link Keeper settings"
 msgstr "Настройки Link Keeper"
 
-#: src/Admin/Admin.php:144
-#: src/Admin/Admin.php:170
+#: src/Admin/Admin.php:144 src/Admin/Admin.php:170
 msgid "Settings"
 msgstr "Настройки"
 
@@ -147,8 +136,7 @@ msgstr[0] "%d запись не изменена."
 msgstr[1] "%d записи не изменены."
 msgstr[2] "%d записей не изменено."
 
-#: src/Admin/Admin.php:238
-#: src/Admin/ReportPage.php:409
+#: src/Admin/Admin.php:238 src/Admin/ReportPage.php:409
 msgid "Nothing selected."
 msgstr "Ничего не выбрано."
 
@@ -157,6 +145,10 @@ msgstr "Ничего не выбрано."
 #, php-format
 msgid "Run finished: %1$d posts indexed, %2$d links checked."
 msgstr "Готово: просканировано записей — %1$d, проверено ссылок — %2$d."
+
+#: src/Admin/Admin.php:246
+msgid "Your site seems overloaded, so scanning waits for a while. See the note below."
+msgstr "Похоже, сайт перегружен, поэтому сканирование ненадолго остановлено. Подробности ниже."
 
 #: src/Admin/Admin.php:250
 msgid "A background run is in progress or scanning is paused. Try again in a minute."
@@ -234,8 +226,7 @@ msgstr "Контент ещё сканируется в фоне, поэтому
 msgid "No supported SEO plugin (Yoast SEO, Rank Math, SEOPress, All in One SEO) is active, so meta descriptions are not checked."
 msgstr "Не найден поддерживаемый SEO-плагин (Yoast SEO, Rank Math, SEOPress, All in One SEO), поэтому мета-описания не проверяются."
 
-#: src/Admin/AuditPage.php:157
-#: src/Admin/ReportPage.php:340
+#: src/Admin/AuditPage.php:157 src/Admin/ReportPage.php:340
 msgid "Download CSV"
 msgstr "Скачать CSV"
 
@@ -249,8 +240,7 @@ msgstr "Данные из %s."
 msgid "Search"
 msgstr "Поиск"
 
-#: src/Admin/AuditTable.php:89
-#: src/Admin/ReportPage.php:502
+#: src/Admin/AuditTable.php:89 src/Admin/ReportPage.php:502
 msgid "Post"
 msgstr "Запись"
 
@@ -258,9 +248,7 @@ msgstr "Запись"
 msgid "Details"
 msgstr "Подробности"
 
-#: src/Admin/AuditTable.php:94
-#: src/Admin/AuditTable.php:163
-#: src/Admin/ReportTable.php:249
+#: src/Admin/AuditTable.php:94 src/Admin/AuditTable.php:163 src/Admin/ReportTable.php:249
 msgid "Post type"
 msgstr "Тип записи"
 
@@ -268,23 +256,19 @@ msgstr "Тип записи"
 msgid "Date"
 msgstr "Дата"
 
-#: src/Admin/AuditTable.php:104
-#: src/Admin/AuditTable.php:243
+#: src/Admin/AuditTable.php:104 src/Admin/AuditTable.php:243
 msgid "Show again"
 msgstr "Показать снова"
 
-#: src/Admin/AuditTable.php:106
-#: src/Admin/AuditTable.php:243
+#: src/Admin/AuditTable.php:106 src/Admin/AuditTable.php:243
 msgid "Hide"
 msgstr "Скрыть"
 
-#: src/Admin/AuditTable.php:164
-#: src/Admin/ReportTable.php:250
+#: src/Admin/AuditTable.php:164 src/Admin/ReportTable.php:250
 msgid "All post types"
 msgstr "Все типы записей"
 
-#: src/Admin/AuditTable.php:172
-#: src/Admin/ReportTable.php:270
+#: src/Admin/AuditTable.php:172 src/Admin/ReportTable.php:270
 msgid "Filter"
 msgstr "Фильтр"
 
@@ -308,8 +292,7 @@ msgstr "Исходящие ссылки записи"
 msgid "Waiting for check"
 msgstr "Ждёт проверки"
 
-#: src/Admin/Labels.php:27
-#: src/Admin/Labels.php:53
+#: src/Admin/Labels.php:27 src/Admin/Labels.php:53
 msgid "OK"
 msgstr "Работает"
 
@@ -317,18 +300,15 @@ msgstr "Работает"
 msgid "Redirect"
 msgstr "Редирект"
 
-#: src/Admin/Labels.php:29
-#: src/Admin/Labels.php:51
+#: src/Admin/Labels.php:29 src/Admin/Labels.php:51
 msgid "Rechecking"
 msgstr "Перепроверка"
 
-#: src/Admin/Labels.php:30
-#: src/Admin/Labels.php:47
+#: src/Admin/Labels.php:30 src/Admin/Labels.php:47
 msgid "Broken"
 msgstr "Битая"
 
-#: src/Admin/Labels.php:31
-#: src/Admin/Labels.php:49
+#: src/Admin/Labels.php:31 src/Admin/Labels.php:49
 msgid "Timeout"
 msgstr "Тайм-аут"
 
@@ -336,13 +316,11 @@ msgstr "Тайм-аут"
 msgid "Needs manual check"
 msgstr "Проверить вручную"
 
-#: src/Admin/Labels.php:33
-#: src/Admin/Labels.php:54
+#: src/Admin/Labels.php:33 src/Admin/Labels.php:54
 msgid "Ignored"
 msgstr "Игнорируется"
 
-#: src/Admin/Labels.php:34
-#: src/Admin/Labels.php:55
+#: src/Admin/Labels.php:34 src/Admin/Labels.php:55
 msgid "Excluded"
 msgstr "Исключена"
 
@@ -613,8 +591,7 @@ msgstr "Ссылки в «%s»."
 msgid "Links in comment #%d."
 msgstr "Ссылки в комментарии #%d."
 
-#: src/Admin/ReportPage.php:409
-#: src/Admin/ReportPage.php:450
+#: src/Admin/ReportPage.php:409 src/Admin/ReportPage.php:450
 msgid "Back to the report"
 msgstr "Вернуться к отчёту"
 
@@ -622,8 +599,7 @@ msgstr "Вернуться к отчёту"
 msgid "Remove links, keep the text"
 msgstr "Удалить ссылки, сохранить текст"
 
-#: src/Admin/ReportPage.php:415
-#: src/Admin/ReportTable.php:333
+#: src/Admin/ReportPage.php:415 src/Admin/ReportTable.php:333
 msgid "Replace URL"
 msgstr "Заменить URL"
 
@@ -631,8 +607,7 @@ msgstr "Заменить URL"
 msgid "Use the final URL of the redirect"
 msgstr "Использовать конечный URL редиректа"
 
-#: src/Admin/ReportPage.php:435
-#: src/Admin/ReportPage.php:463
+#: src/Admin/ReportPage.php:435 src/Admin/ReportPage.php:463
 msgid "Cancel"
 msgstr "Отмена"
 
@@ -697,13 +672,11 @@ msgstr "Последняя проверка"
 msgid "Recheck now"
 msgstr "Проверить сейчас"
 
-#: src/Admin/ReportTable.php:149
-#: src/Admin/ReportTable.php:328
+#: src/Admin/ReportTable.php:149 src/Admin/ReportTable.php:328
 msgid "Ignore"
 msgstr "Игнорировать"
 
-#: src/Admin/ReportTable.php:150
-#: src/Admin/ReportTable.php:326
+#: src/Admin/ReportTable.php:150 src/Admin/ReportTable.php:326
 msgid "Stop ignoring"
 msgstr "Не игнорировать"
 
@@ -738,6 +711,14 @@ msgstr "Внутренние"
 #: src/Admin/ReportTable.php:242
 msgid "External"
 msgstr "Внешние"
+
+#: src/Admin/ReportTable.php:258
+msgid "Language"
+msgstr "Язык"
+
+#: src/Admin/ReportTable.php:259
+msgid "All languages"
+msgstr "Все языки"
 
 #: src/Admin/ReportTable.php:279
 msgid "No problems found. Links that fail once are rechecked before they show up here."
@@ -793,8 +774,7 @@ msgid "%s ago"
 msgstr "%s назад"
 
 #. translators: %s: post title.
-#: src/Admin/ReportTable.php:458
-#: src/Extraction/Sources/CommentSource.php:94
+#: src/Admin/ReportTable.php:458 src/Extraction/Sources/CommentSource.php:94
 #, php-format
 msgid "Comment on “%s”"
 msgstr "Комментарий к «%s»"
@@ -879,6 +859,28 @@ msgstr "Внешних ссылок за запуск"
 msgid "A run starts every 5 minutes, more often while there is a backlog. Lower it on slow hosting."
 msgstr "Запуск каждые 5 минут, чаще, пока есть очередь. На медленном хостинге уменьшите."
 
+#: src/Admin/SettingsPage.php:166
+msgid "Requests to your own site per run"
+msgstr "Запросов к своему сайту за запуск"
+
+#: src/Admin/SettingsPage.php:166
+msgid "Posts, uploads and home pages are checked without requests. Other internal links (archives and the like) need a request that builds a full page on your server."
+msgstr "Записи, загруженные файлы и главные страницы проверяются без запросов. Для остальных внутренних ссылок (архивы и т. п.) нужен запрос, на который ваш сервер собирает страницу целиком."
+
+#: src/Admin/SettingsPage.php:169 src/Health/SiteHealth.php:194
+msgid "Gentle mode"
+msgstr "Бережный режим"
+
+#: src/Admin/SettingsPage.php:170
+msgid "Go easy on weak shared hosting"
+msgstr "Щадить слабый виртуальный хостинг"
+
+#. translators: 1: posts, 2: external links, 3: seconds, 4: requests to the own site.
+#: src/Admin/SettingsPage.php:174
+#, php-format
+msgid "At most %1$d posts, %2$d external links, %3$d seconds and %4$d request to your own site per run, and only one run every 5 minutes. Use it if your hosting reports exhausted resources."
+msgstr "За один запуск не больше %1$d записей, %2$d внешних ссылок, %3$d секунд и %4$d запроса к своему сайту, и только один запуск раз в 5 минут. Включите, если хостинг сообщает об исчерпании ресурсов."
+
 #: src/Admin/SettingsPage.php:181
 msgid "User-Agent"
 msgstr "User-Agent"
@@ -939,6 +941,12 @@ msgstr "WP-Cron на этом сайте отключён (DISABLE_WP_CRON). П�
 msgid "Scanning is paused. Nothing is indexed or checked in the background."
 msgstr "Проверка приостановлена. В фоне ничего не сканируется и не проверяется."
 
+#. translators: %s: local time.
+#: src/Admin/StatusPage.php:145
+#, php-format
+msgid "Your site answered slowly or with an overload error (503, 508 or 429), so scanning waits until %s to spare the server. If this happens often, turn on gentle mode in the settings."
+msgstr "Ваш сайт ответил слишком медленно или ошибкой перегрузки (503, 508 или 429), поэтому сканирование подождёт до %s, чтобы не нагружать сервер. Если это повторяется, включите бережный режим в настройках."
+
 #: src/Admin/StatusPage.php:153
 msgid "Links found"
 msgstr "Найдено ссылок"
@@ -947,7 +955,7 @@ msgstr "Найдено ссылок"
 msgid "Places where links are used"
 msgstr "Мест, где используются ссылки"
 
-#: src/Admin/StatusPage.php:162
+#: src/Admin/StatusPage.php:162 src/Health/SiteHealth.php:227
 msgid "Posts waiting to be scanned"
 msgstr "Записей в очереди на сканирование"
 
@@ -963,8 +971,7 @@ msgstr "Ссылки доменов на паузе"
 msgid "the site asked to slow down (HTTP 429), they are checked later"
 msgstr "сайт попросил снизить частоту запросов (HTTP 429), они будут проверены позже"
 
-#: src/Admin/StatusPage.php:170
-#: src/Admin/StatusPage.php:181
+#: src/Admin/StatusPage.php:170 src/Admin/StatusPage.php:181 src/Health/SiteHealth.php:208
 msgid "Last background run"
 msgstr "Последний фоновый запуск"
 
@@ -978,7 +985,7 @@ msgstr "%1$s назад: записей просканировано — %2$d, �
 msgid "Not yet"
 msgstr "Ещё не было"
 
-#: src/Admin/StatusPage.php:185
+#: src/Admin/StatusPage.php:185 src/Health/SiteHealth.php:219
 msgid "Next background run"
 msgstr "Следующий фоновый запуск"
 
@@ -1033,7 +1040,6 @@ msgstr "Заново читает все записи, чтобы найти с�
 msgid "Send the summary email now"
 msgstr "Отправить сводку сейчас"
 
-#. translators: %s: email address.
 #: src/Admin/StatusPage.php:202
 #, php-format
 msgid "To %s."
@@ -1050,6 +1056,118 @@ msgstr "Приостановить проверку"
 #: src/Admin/StatusPage.php:207
 msgid "Stops background work until you resume it. Data is kept."
 msgstr "Останавливает фоновую работу до возобновления. Данные сохраняются."
+
+#: src/Health/SiteHealth.php:66
+msgid "Link Keeper background checks"
+msgstr "Фоновые проверки Link Keeper"
+
+#: src/Health/SiteHealth.php:80
+msgid "Link Keeper checks links in the background"
+msgstr "Link Keeper проверяет ссылки в фоне"
+
+#: src/Health/SiteHealth.php:83
+msgid "Performance"
+msgstr "Производительность"
+
+#: src/Health/SiteHealth.php:86
+msgid "The background queue runs on schedule."
+msgstr "Фоновая очередь работает по расписанию."
+
+#: src/Health/SiteHealth.php:90
+msgid "Open the Link Keeper status page"
+msgstr "Открыть страницу состояния Link Keeper"
+
+#: src/Health/SiteHealth.php:103
+msgid "Link Keeper could not update its database tables"
+msgstr "Link Keeper не смог обновить свои таблицы в базе данных"
+
+#: src/Health/SiteHealth.php:104
+msgid "Scanning is paused until the tables are updated. Your content is safe. Deactivating and activating the plugin retries the update."
+msgstr "Проверка приостановлена, пока таблицы не обновлены. Ваш контент в безопасности. Чтобы повторить обновление, деактивируйте и снова активируйте плагин."
+
+#: src/Health/SiteHealth.php:107
+msgid "Link Keeper paused itself because the site was overloaded"
+msgstr "Link Keeper приостановил работу, потому что сайт был перегружен"
+
+#. translators: %s: date and time.
+#: src/Health/SiteHealth.php:111
+#, php-format
+msgid "While checking links to this site, the server answered with an overload error or timed out. Checks resume automatically at %s. If this happens again, turn on gentle mode in the Link Keeper settings."
+msgstr "При проверке ссылок на этот сайт сервер ответил ошибкой перегрузки или не ответил вовремя. Проверки возобновятся автоматически в %s. Если это повторится, включите бережный режим в настройках Link Keeper."
+
+#: src/Health/SiteHealth.php:117
+msgid "Link Keeper checks are paused"
+msgstr "Проверки Link Keeper приостановлены"
+
+#: src/Health/SiteHealth.php:118
+msgid "Links are not being checked. Resume the checks on the Link Keeper status page."
+msgstr "Ссылки не проверяются. Возобновите проверки на странице состояния Link Keeper."
+
+#: src/Health/SiteHealth.php:121
+msgid "Link Keeper background checks are not running"
+msgstr "Фоновые проверки Link Keeper не выполняются"
+
+#: src/Health/SiteHealth.php:122
+msgid "There are posts or links waiting to be checked, but the background queue has not run for more than 30 minutes."
+msgstr "Есть записи или ссылки, ожидающие проверки, но фоновая очередь не запускалась больше 30 минут."
+
+#: src/Health/SiteHealth.php:124
+msgid "WP-Cron is turned off on this site (DISABLE_WP_CRON). Make sure a server cron job calls wp-cron.php regularly, for example every 5 minutes."
+msgstr "На этом сайте WP-Cron отключён (DISABLE_WP_CRON). Убедитесь, что серверное задание cron регулярно вызывает wp-cron.php, например каждые 5 минут."
+
+#: src/Health/SiteHealth.php:125
+msgid "WordPress runs scheduled tasks when someone visits the site. On a site with few visitors, or when loopback requests fail, ask your host to set up a server cron job for wp-cron.php."
+msgstr "WordPress запускает запланированные задачи, когда кто-то заходит на сайт. Если посетителей мало или loopback-запросы не работают, попросите хостинг настроить серверное задание cron для wp-cron.php."
+
+#: src/Health/SiteHealth.php:171
+msgid "Yes"
+msgstr "Да"
+
+#: src/Health/SiteHealth.php:172
+msgid "No"
+msgstr "Нет"
+
+#: src/Health/SiteHealth.php:173
+msgid "Never"
+msgstr "Никогда"
+
+#: src/Health/SiteHealth.php:181
+msgid "Version"
+msgstr "Версия"
+
+#: src/Health/SiteHealth.php:185
+msgid "Database schema"
+msgstr "Схема базы данных"
+
+#: src/Health/SiteHealth.php:189
+msgid "Checks paused"
+msgstr "Проверки приостановлены"
+
+#: src/Health/SiteHealth.php:199
+msgid "Paused after overload until"
+msgstr "Пауза после перегрузки до"
+
+#: src/Health/SiteHealth.php:203
+msgid "WP-Cron disabled (DISABLE_WP_CRON)"
+msgstr "WP-Cron отключён (DISABLE_WP_CRON)"
+
+#. translators: 1: date and time, 2: posts indexed, 3: links checked, 4: seconds.
+#: src/Health/SiteHealth.php:211
+#, php-format
+msgid "%1$s: %2$d posts indexed, %3$d links checked, %4$s s"
+msgstr "%1$s: записей проиндексировано: %2$d, ссылок проверено: %3$d, %4$s с"
+
+#: src/Health/SiteHealth.php:223
+msgid "Links"
+msgstr "Ссылки"
+
+#: src/Health/SiteHealth.php:231
+msgid "Links due for a check"
+msgstr "Ссылок к проверке"
+
+#: src/Health/SiteHealth.php:235
+msgid "Batch size and time budget"
+msgstr "Размер пакета и лимит времени"
 
 #. translators: %s: site name.
 #: src/Notifications/WeeklyDigest.php:158
@@ -1115,7 +1233,19 @@ msgstr[2] "[%1$s] %2$s ссылок нужно проверить вручную
 msgid "[%s] No broken links this week"
 msgstr "[%s] На этой неделе битых ссылок нет"
 
-#: src/Plugin.php:256
+#: src/Plugin.php:253
+msgid "This site uses Link Keeper to find broken links in its content. Link Keeper does not collect information about visitors and sends no data to its authors."
+msgstr "Этот сайт использует Link Keeper для поиска битых ссылок в своём контенте. Link Keeper не собирает информацию о посетителях и не отправляет данные своим авторам."
+
+#: src/Plugin.php:254
+msgid "Links found in posts, and in comments if comment scanning is turned on, are stored in the site database. To check a link, this site's server requests that address; the linked site sees the server's IP address, not yours. Links to YouTube videos are checked through YouTube's oEmbed service."
+msgstr "Ссылки из записей, а также из комментариев, если их проверка включена, хранятся в базе данных сайта. Чтобы проверить ссылку, сервер этого сайта обращается по её адресу; сайт по ссылке видит IP-адрес сервера, а не ваш. Ссылки на видео YouTube проверяются через сервис oEmbed от YouTube."
+
+#: src/Plugin.php:255
+msgid "When a site administrator looks up a broken link in the Internet Archive, that one address is sent to archive.org."
+msgstr "Когда администратор сайта ищет битую ссылку в Интернет-архиве, этот один адрес отправляется на archive.org."
+
+#: src/Plugin.php:284
 msgid "Link Keeper could not update its database tables. Scanning is paused; your content and data are safe. Please contact support with the message below."
 msgstr "Link Keeper не смог обновить свои таблицы в базе данных. Проверка приостановлена, ваш контент и данные в безопасности. Сообщите в поддержку текст ниже."
 
@@ -1124,51 +1254,6 @@ msgid "Every 5 minutes (Link Keeper)"
 msgstr "Каждые 5 минут (Link Keeper)"
 
 #. Description of the plugin
+#: link-keeper.php
 msgid "Local broken link checker and content audit. Runs on your own server: no accounts, no cloud, no tracking."
 msgstr "Локальная проверка битых ссылок и аудит контента. Работает на вашем сервере: без аккаунтов, облака и слежки."
-
-#. Plugin URI of the plugin
-msgid "https://wordpress.org/plugins/link-keeper/"
-msgstr ""
-
-#. Author of the plugin
-msgid "Kate"
-msgstr ""
-
-#: src/Admin/Admin.php:246
-msgid "Your site seems overloaded, so scanning waits for a while. See the note below."
-msgstr "Похоже, сайт перегружен, поэтому сканирование ненадолго остановлено. Подробности ниже."
-
-#: src/Admin/SettingsPage.php:166
-msgid "Requests to your own site per run"
-msgstr "Запросов к своему сайту за запуск"
-
-#: src/Admin/SettingsPage.php:166
-msgid "Posts, uploads and home pages are checked without requests. Other internal links (archives and the like) need a request that builds a full page on your server."
-msgstr "Записи, загруженные файлы и главные страницы проверяются без запросов. Для остальных внутренних ссылок (архивы и т. п.) нужен запрос, на который ваш сервер собирает страницу целиком."
-
-#: src/Admin/SettingsPage.php:169
-msgid "Gentle mode"
-msgstr "Бережный режим"
-
-#: src/Admin/SettingsPage.php:170
-msgid "Go easy on weak shared hosting"
-msgstr "Щадить слабый виртуальный хостинг"
-
-#. translators: 1: posts, 2: external links, 3: seconds, 4: requests to the own site.
-#: src/Admin/SettingsPage.php:174
-msgid "At most %1$d posts, %2$d external links, %3$d seconds and %4$d request to your own site per run, and only one run every 5 minutes. Use it if your hosting reports exhausted resources."
-msgstr "За один запуск не больше %1$d записей, %2$d внешних ссылок, %3$d секунд и %4$d запроса к своему сайту, и только один запуск раз в 5 минут. Включите, если хостинг сообщает об исчерпании ресурсов."
-
-#. translators: %s: local time.
-#: src/Admin/StatusPage.php:145
-msgid "Your site answered slowly or with an overload error (503, 508 or 429), so scanning waits until %s to spare the server. If this happens often, turn on gentle mode in the settings."
-msgstr "Ваш сайт ответил слишком медленно или ошибкой перегрузки (503, 508 или 429), поэтому сканирование подождёт до %s, чтобы не нагружать сервер. Если это повторяется, включите бережный режим в настройках."
-
-#: src/Admin/ReportTable.php:258
-msgid "Language"
-msgstr "Язык"
-
-#: src/Admin/ReportTable.php:259
-msgid "All languages"
-msgstr "Все языки"

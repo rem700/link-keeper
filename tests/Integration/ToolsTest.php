@@ -148,6 +148,7 @@ final class ToolsTest extends TestCase {
 		}
 		$list = wp_get_ability( 'link-keeper/list-links' );
 		$this->assertNotNull( $list );
+		$this->assertTrue( $list->get_meta()['public'] ?? false, 'Offered to clients such as the MCP Adapter (WordPress 7.1+).' );
 
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
 		$this->assertInstanceOf( \WP_Error::class, $list->execute(), 'Editors cannot use Link Keeper by default.' );

@@ -14,6 +14,7 @@ use LinkKeeper\Checking\LinkChecker;
 use LinkKeeper\Database\Migrator;
 use LinkKeeper\Extraction\Indexer;
 use LinkKeeper\Fixing\LinkFixer;
+use LinkKeeper\Health\SiteHealth;
 use LinkKeeper\Notifications\WeeklyDigest;
 use LinkKeeper\Queue\Scheduler;
 use LinkKeeper\Report\DataExport;
@@ -162,6 +163,8 @@ final class Plugin {
 		$this->auditor->register_hooks();
 		$this->digest->register_hooks();
 		( new Abilities( $this ) )->register_hooks();
+		( new SiteHealth( $this ) )->register_hooks();
+		add_action( 'admin_init', array( self::class, 'add_privacy_policy_content' ) );
 
 		if ( defined( 'WP_CLI' ) && WP_CLI && class_exists( '\WP_CLI' ) ) {
 			\WP_CLI::add_command( 'link-keeper', Cli\Command::class );
@@ -228,9 +231,34 @@ final class Plugin {
 
 	/**
 	 * Loads bundled translations (WordPress.org language packs take priority).
+	 *
+	 * Plugin Check discourages this for plugins hosted on WordPress.org, where
+	 * language packs load on demand. Language packs exist only after a plugin is
+	 * approved and translated, so until then the bundled Russian and Ukrainian
+	 * files are the only translations; remove this once the packs are live.
 	 */
 	public function load_textdomain(): void {
+		// phpcs:ignore PluginCheck.CodeAnalysis.DiscouragedFunctions.load_plugin_textdomainFound -- see above.
 		load_plugin_textdomain( 'link-keeper', false, dirname( plugin_basename( LKEEPER_FILE ) ) . '/languages' );
+	}
+
+	/**
+	 * Suggests text for the site's privacy policy (Settings → Privacy → Policy Guide).
+	 */
+	public static function add_privacy_policy_content(): void {
+		if ( ! function_exists( 'wp_add_privacy_policy_content' ) ) {
+			return;
+		}
+		$paragraphs = array(
+			__( 'This site uses Link Keeper to find broken links in its content. Link Keeper does not collect information about visitors and sends no data to its authors.', 'link-keeper' ),
+			__( 'Links found in posts, and in comments if comment scanning is turned on, are stored in the site database. To check a link, this site\'s server requests that address; the linked site sees the server\'s IP address, not yours. Links to YouTube videos are checked through YouTube\'s oEmbed service.', 'link-keeper' ),
+			__( 'When a site administrator looks up a broken link in the Internet Archive, that one address is sent to archive.org.', 'link-keeper' ),
+		);
+		$content    = '';
+		foreach ( $paragraphs as $paragraph ) {
+			$content .= '<p>' . esc_html( $paragraph ) . '</p>';
+		}
+		wp_add_privacy_policy_content( __( 'Link Keeper', 'link-keeper' ), wp_kses_post( $content ) );
 	}
 
 	/**

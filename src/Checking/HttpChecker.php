@@ -85,9 +85,12 @@ final class HttpChecker {
 		$hops    = 0;
 
 		while ( true ) {
-			$response = $this->timed_request( $current, 'HEAD', $internal, $browser, $deadline );
+			// Private addresses are allowed only for this site's own host. A redirect from an
+			// internal link to another host (an open redirect, say) gets the full check again.
+			$own      = $internal && ( 0 === $hops || $this->normalizer->is_internal( $current ) );
+			$response = $this->timed_request( $current, 'HEAD', $own, $browser, $deadline );
 			if ( null !== $response && $this->should_retry_with_get( $response ) ) {
-				$get = $this->timed_request( $current, 'GET', $internal, $browser, $deadline );
+				$get = $this->timed_request( $current, 'GET', $own, $browser, $deadline );
 				// HEAD already waited the full timeout: if GET cannot run or is cut short,
 				// that timeout is the answer. Deferring here would retry the same slow link
 				// at the head of every batch and never reach a verdict.

@@ -9,6 +9,10 @@
 
 // phpcs:ignoreFile -- developer tool, not part of the plugin.
 
+if ( 'cli' !== PHP_SAPI ) {
+	exit; // Command line only; never run through the web server.
+}
+
 /**
  * Reads a .po file.
  *

@@ -1,104 +1,76 @@
-# Copyright (C) 2026 Kate
+# Copyright (C) 2026 Link Keeper
 # This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
 "Project-Id-Version: Link Keeper 0.5.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/link-keeper\n"
-"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
-"Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-15T15:52:43+00:00\n"
-"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"X-Generator: WP-CLI 2.9.0\n"
 "X-Domain: link-keeper\n"
 
 #. Plugin Name of the plugin
-#: src/Abilities/Abilities.php:63
-#: src/Admin/Admin.php:131
-#: src/Admin/Admin.php:132
+#: src/Abilities/Abilities.php:63 src/Admin/Admin.php:131 src/Admin/Admin.php:132 src/Health/SiteHealth.php:178 src/Plugin.php:261 link-keeper.php
 msgid "Link Keeper"
-msgstr ""
-
-#. Plugin URI of the plugin
-msgid "https://wordpress.org/plugins/link-keeper/"
-msgstr ""
-
-#. Description of the plugin
-msgid "Local broken link checker and content audit. Runs on your own server: no accounts, no cloud, no tracking."
-msgstr ""
-
-#. Author of the plugin
-msgid "Kate"
 msgstr ""
 
 #: src/Abilities/Abilities.php:64
 msgid "Broken links and content audit of this site."
 msgstr ""
 
-#: src/Abilities/Abilities.php:106
+#: src/Abilities/Abilities.php:178
 msgid "Get link scan status"
 msgstr ""
 
-#: src/Abilities/Abilities.php:107
+#: src/Abilities/Abilities.php:179
 msgid "Counts of links by status, open content audit issues by check, and the state of the background queue."
 msgstr ""
 
-#: src/Abilities/Abilities.php:121
+#: src/Abilities/Abilities.php:215
 msgid "List checked links"
 msgstr ""
 
-#: src/Abilities/Abilities.php:122
+#: src/Abilities/Abilities.php:216
 msgid "Links found in posts with their check status, reason and the posts that use them. A link is reported broken only after a repeated failed check."
 msgstr ""
 
-#: src/Abilities/Abilities.php:170
+#: src/Abilities/Abilities.php:264
 msgid "List content audit issues"
 msgstr ""
 
-#: src/Abilities/Abilities.php:171
+#: src/Abilities/Abilities.php:265
 msgid "Posts with images without alt text, no featured image, no meta description, or no internal links pointing to them (orphans). Hidden issues are not included."
 msgstr ""
 
-#: src/Abilities/Abilities.php:209
+#: src/Abilities/Abilities.php:303
 msgid "Recheck links now"
 msgstr ""
 
-#: src/Abilities/Abilities.php:210
+#: src/Abilities/Abilities.php:304
 msgid "Checks the given links right away (up to 15 seconds); the rest are checked in the background. Does not change any content."
 msgstr ""
 
-#: src/Admin/Admin.php:139
-#: src/Admin/ReportPage.php:304
-#: src/Admin/ReportPage.php:408
+#: src/Admin/Admin.php:139 src/Admin/ReportPage.php:304 src/Admin/ReportPage.php:408
 msgid "Link report"
 msgstr ""
 
-#: src/Admin/Admin.php:141
-#: src/Admin/AuditPage.php:133
-#: src/Admin/SettingsPage.php:184
+#: src/Admin/Admin.php:141 src/Admin/AuditPage.php:133 src/Admin/SettingsPage.php:184
 msgid "Content audit"
 msgstr ""
 
-#: src/Admin/Admin.php:143
-#: src/Admin/StatusPage.php:131
+#: src/Admin/Admin.php:143 src/Admin/StatusPage.php:131
 msgid "Scan status"
 msgstr ""
 
-#: src/Admin/Admin.php:143
-#: src/Admin/ReportPage.php:372
-#: src/Admin/ReportTable.php:126
+#: src/Admin/Admin.php:143 src/Admin/ReportPage.php:372 src/Admin/ReportTable.php:126
 msgid "Status"
 msgstr ""
 
-#: src/Admin/Admin.php:144
-#: src/Admin/SettingsPage.php:125
+#: src/Admin/Admin.php:144 src/Admin/SettingsPage.php:125
 msgid "Link Keeper settings"
 msgstr ""
 
-#: src/Admin/Admin.php:144
-#: src/Admin/Admin.php:170
+#: src/Admin/Admin.php:144 src/Admin/Admin.php:170
 msgid "Settings"
 msgstr ""
 
@@ -108,6 +80,7 @@ msgstr ""
 
 #. translators: %d: number of links.
 #: src/Admin/Admin.php:213
+#, php-format
 msgid "%d link checked."
 msgid_plural "%d links checked."
 msgstr[0] ""
@@ -115,6 +88,7 @@ msgstr[1] ""
 
 #. translators: %d: number of links.
 #: src/Admin/Admin.php:216
+#, php-format
 msgid "%d more will be checked in the background."
 msgid_plural "%d more will be checked in the background."
 msgstr[0] ""
@@ -122,6 +96,7 @@ msgstr[1] ""
 
 #. translators: %d: number of links.
 #: src/Admin/Admin.php:221
+#, php-format
 msgid "%d link ignored."
 msgid_plural "%d links ignored."
 msgstr[0] ""
@@ -129,6 +104,7 @@ msgstr[1] ""
 
 #. translators: %d: number of links.
 #: src/Admin/Admin.php:225
+#, php-format
 msgid "%d link returned to checking."
 msgid_plural "%d links returned to checking."
 msgstr[0] ""
@@ -136,6 +112,7 @@ msgstr[1] ""
 
 #. translators: %d: number of posts.
 #: src/Admin/Admin.php:229
+#, php-format
 msgid "%d post updated. A revision was saved."
 msgid_plural "%d posts updated. Revisions were saved."
 msgstr[0] ""
@@ -143,18 +120,19 @@ msgstr[1] ""
 
 #. translators: %d: number of posts.
 #: src/Admin/Admin.php:233
+#, php-format
 msgid "%d post was not changed."
 msgid_plural "%d posts were not changed."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Admin/Admin.php:238
-#: src/Admin/ReportPage.php:409
+#: src/Admin/Admin.php:238 src/Admin/ReportPage.php:409
 msgid "Nothing selected."
 msgstr ""
 
 #. translators: 1: number of posts indexed, 2: number of links checked.
 #: src/Admin/Admin.php:242
+#, php-format
 msgid "Run finished: %1$d posts indexed, %2$d links checked."
 msgstr ""
 
@@ -168,6 +146,7 @@ msgstr ""
 
 #. translators: %d: number of posts.
 #: src/Admin/Admin.php:254
+#, php-format
 msgid "%d post queued for a full rescan."
 msgid_plural "%d posts queued for a full rescan."
 msgstr[0] ""
@@ -175,6 +154,7 @@ msgstr[1] ""
 
 #. translators: %d: number of links.
 #: src/Admin/Admin.php:258
+#, php-format
 msgid "%d link queued for checking."
 msgid_plural "%d links queued for checking."
 msgstr[0] ""
@@ -190,6 +170,7 @@ msgstr ""
 
 #. translators: %d: number of issues.
 #: src/Admin/Admin.php:268
+#, php-format
 msgid "%d issue hidden."
 msgid_plural "%d issues hidden."
 msgstr[0] ""
@@ -197,6 +178,7 @@ msgstr[1] ""
 
 #. translators: %d: number of issues.
 #: src/Admin/Admin.php:272
+#, php-format
 msgid "%d issue shown again."
 msgid_plural "%d issues shown again."
 msgstr[0] ""
@@ -230,13 +212,13 @@ msgstr ""
 msgid "No supported SEO plugin (Yoast SEO, Rank Math, SEOPress, All in One SEO) is active, so meta descriptions are not checked."
 msgstr ""
 
-#: src/Admin/AuditPage.php:157
-#: src/Admin/ReportPage.php:340
+#: src/Admin/AuditPage.php:157 src/Admin/ReportPage.php:340
 msgid "Download CSV"
 msgstr ""
 
 #. translators: %s: SEO plugin name.
 #: src/Admin/AuditPage.php:162
+#, php-format
 msgid "Read from %s."
 msgstr ""
 
@@ -244,8 +226,7 @@ msgstr ""
 msgid "Search"
 msgstr ""
 
-#: src/Admin/AuditTable.php:89
-#: src/Admin/ReportPage.php:502
+#: src/Admin/AuditTable.php:89 src/Admin/ReportPage.php:502
 msgid "Post"
 msgstr ""
 
@@ -253,9 +234,7 @@ msgstr ""
 msgid "Details"
 msgstr ""
 
-#: src/Admin/AuditTable.php:94
-#: src/Admin/AuditTable.php:163
-#: src/Admin/ReportTable.php:249
+#: src/Admin/AuditTable.php:94 src/Admin/AuditTable.php:163 src/Admin/ReportTable.php:249
 msgid "Post type"
 msgstr ""
 
@@ -263,23 +242,19 @@ msgstr ""
 msgid "Date"
 msgstr ""
 
-#: src/Admin/AuditTable.php:104
-#: src/Admin/AuditTable.php:243
+#: src/Admin/AuditTable.php:104 src/Admin/AuditTable.php:243
 msgid "Show again"
 msgstr ""
 
-#: src/Admin/AuditTable.php:106
-#: src/Admin/AuditTable.php:243
+#: src/Admin/AuditTable.php:106 src/Admin/AuditTable.php:243
 msgid "Hide"
 msgstr ""
 
-#: src/Admin/AuditTable.php:164
-#: src/Admin/ReportTable.php:250
+#: src/Admin/AuditTable.php:164 src/Admin/ReportTable.php:250
 msgid "All post types"
 msgstr ""
 
-#: src/Admin/AuditTable.php:172
-#: src/Admin/ReportTable.php:270
+#: src/Admin/AuditTable.php:172 src/Admin/ReportTable.php:270
 msgid "Filter"
 msgstr ""
 
@@ -303,8 +278,7 @@ msgstr ""
 msgid "Waiting for check"
 msgstr ""
 
-#: src/Admin/Labels.php:27
-#: src/Admin/Labels.php:53
+#: src/Admin/Labels.php:27 src/Admin/Labels.php:53
 msgid "OK"
 msgstr ""
 
@@ -312,18 +286,15 @@ msgstr ""
 msgid "Redirect"
 msgstr ""
 
-#: src/Admin/Labels.php:29
-#: src/Admin/Labels.php:51
+#: src/Admin/Labels.php:29 src/Admin/Labels.php:51
 msgid "Rechecking"
 msgstr ""
 
-#: src/Admin/Labels.php:30
-#: src/Admin/Labels.php:47
+#: src/Admin/Labels.php:30 src/Admin/Labels.php:47
 msgid "Broken"
 msgstr ""
 
-#: src/Admin/Labels.php:31
-#: src/Admin/Labels.php:49
+#: src/Admin/Labels.php:31 src/Admin/Labels.php:49
 msgid "Timeout"
 msgstr ""
 
@@ -331,13 +302,11 @@ msgstr ""
 msgid "Needs manual check"
 msgstr ""
 
-#: src/Admin/Labels.php:33
-#: src/Admin/Labels.php:54
+#: src/Admin/Labels.php:33 src/Admin/Labels.php:54
 msgid "Ignored"
 msgstr ""
 
-#: src/Admin/Labels.php:34
-#: src/Admin/Labels.php:55
+#: src/Admin/Labels.php:34 src/Admin/Labels.php:55
 msgid "Excluded"
 msgstr ""
 
@@ -479,11 +448,13 @@ msgstr ""
 
 #. translators: %d: HTTP status code.
 #: src/Admin/Labels.php:121
+#, php-format
 msgid "HTTP %d"
 msgstr ""
 
 #. translators: %s: block name, e.g. core/button.
 #: src/Admin/Labels.php:134
+#, php-format
 msgid "Part of a %s block — change it in the editor"
 msgstr ""
 
@@ -565,6 +536,7 @@ msgstr ""
 
 #. translators: %s: search query.
 #: src/Admin/ReportPage.php:307
+#, php-format
 msgid "Search results for: %s"
 msgstr ""
 
@@ -586,6 +558,7 @@ msgstr ""
 
 #. translators: %s: number of links.
 #: src/Admin/ReportPage.php:370
+#, php-format
 msgid "%s link is waiting for its first check."
 msgid_plural "%s links are waiting for their first check."
 msgstr[0] ""
@@ -593,16 +566,17 @@ msgstr[1] ""
 
 #. translators: %s: post title.
 #: src/Admin/ReportPage.php:387
+#, php-format
 msgid "Links in “%s”."
 msgstr ""
 
 #. translators: %d: comment ID.
 #: src/Admin/ReportPage.php:390
+#, php-format
 msgid "Links in comment #%d."
 msgstr ""
 
-#: src/Admin/ReportPage.php:409
-#: src/Admin/ReportPage.php:450
+#: src/Admin/ReportPage.php:409 src/Admin/ReportPage.php:450
 msgid "Back to the report"
 msgstr ""
 
@@ -610,8 +584,7 @@ msgstr ""
 msgid "Remove links, keep the text"
 msgstr ""
 
-#: src/Admin/ReportPage.php:415
-#: src/Admin/ReportTable.php:333
+#: src/Admin/ReportPage.php:415 src/Admin/ReportTable.php:333
 msgid "Replace URL"
 msgstr ""
 
@@ -619,8 +592,7 @@ msgstr ""
 msgid "Use the final URL of the redirect"
 msgstr ""
 
-#: src/Admin/ReportPage.php:435
-#: src/Admin/ReportPage.php:463
+#: src/Admin/ReportPage.php:435 src/Admin/ReportPage.php:463
 msgid "Cancel"
 msgstr ""
 
@@ -662,6 +634,7 @@ msgstr ""
 
 #. translators: %d: number of changes.
 #: src/Admin/ReportPage.php:527
+#, php-format
 msgid "%d change"
 msgid_plural "%d changes"
 msgstr[0] ""
@@ -683,13 +656,11 @@ msgstr ""
 msgid "Recheck now"
 msgstr ""
 
-#: src/Admin/ReportTable.php:149
-#: src/Admin/ReportTable.php:328
+#: src/Admin/ReportTable.php:149 src/Admin/ReportTable.php:328
 msgid "Ignore"
 msgstr ""
 
-#: src/Admin/ReportTable.php:150
-#: src/Admin/ReportTable.php:326
+#: src/Admin/ReportTable.php:150 src/Admin/ReportTable.php:326
 msgid "Stop ignoring"
 msgstr ""
 
@@ -767,11 +738,13 @@ msgstr ""
 
 #. translators: %s: time, e.g. "5 hours".
 #: src/Admin/ReportTable.php:379
+#, php-format
 msgid "Time to next check: %s"
 msgstr ""
 
 #. translators: %d: number of other posts.
 #: src/Admin/ReportTable.php:414
+#, php-format
 msgid "and %d more"
 msgid_plural "and %d more"
 msgstr[0] ""
@@ -779,12 +752,13 @@ msgstr[1] ""
 
 #. translators: %s: time difference, e.g. "5 mins".
 #: src/Admin/ReportTable.php:433
+#, php-format
 msgid "%s ago"
 msgstr ""
 
 #. translators: %s: post title.
-#: src/Admin/ReportTable.php:458
-#: src/Extraction/Sources/CommentSource.php:94
+#: src/Admin/ReportTable.php:458 src/Extraction/Sources/CommentSource.php:94
+#, php-format
 msgid "Comment on “%s”"
 msgstr ""
 
@@ -876,7 +850,7 @@ msgstr ""
 msgid "Posts, uploads and home pages are checked without requests. Other internal links (archives and the like) need a request that builds a full page on your server."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:169
+#: src/Admin/SettingsPage.php:169 src/Health/SiteHealth.php:194
 msgid "Gentle mode"
 msgstr ""
 
@@ -886,6 +860,7 @@ msgstr ""
 
 #. translators: 1: posts, 2: external links, 3: seconds, 4: requests to the own site.
 #: src/Admin/SettingsPage.php:174
+#, php-format
 msgid "At most %1$d posts, %2$d external links, %3$d seconds and %4$d request to your own site per run, and only one run every 5 minutes. Use it if your hosting reports exhausted resources."
 msgstr ""
 
@@ -951,6 +926,7 @@ msgstr ""
 
 #. translators: %s: local time.
 #: src/Admin/StatusPage.php:145
+#, php-format
 msgid "Your site answered slowly or with an overload error (503, 508 or 429), so scanning waits until %s to spare the server. If this happens often, turn on gentle mode in the settings."
 msgstr ""
 
@@ -962,7 +938,7 @@ msgstr ""
 msgid "Places where links are used"
 msgstr ""
 
-#: src/Admin/StatusPage.php:162
+#: src/Admin/StatusPage.php:162 src/Health/SiteHealth.php:227
 msgid "Posts waiting to be scanned"
 msgstr ""
 
@@ -978,13 +954,13 @@ msgstr ""
 msgid "the site asked to slow down (HTTP 429), they are checked later"
 msgstr ""
 
-#: src/Admin/StatusPage.php:170
-#: src/Admin/StatusPage.php:181
+#: src/Admin/StatusPage.php:170 src/Admin/StatusPage.php:181 src/Health/SiteHealth.php:208
 msgid "Last background run"
 msgstr ""
 
 #. translators: 1: time ago, 2: posts scanned, 3: links checked, 4: seconds.
 #: src/Admin/StatusPage.php:173
+#, php-format
 msgid "%1$s ago: %2$d posts scanned, %3$d links checked, %4$s s"
 msgstr ""
 
@@ -992,7 +968,7 @@ msgstr ""
 msgid "Not yet"
 msgstr ""
 
-#: src/Admin/StatusPage.php:185
+#: src/Admin/StatusPage.php:185 src/Health/SiteHealth.php:219
 msgid "Next background run"
 msgstr ""
 
@@ -1002,6 +978,7 @@ msgstr ""
 
 #. translators: 1: time difference, 2: local time.
 #: src/Admin/StatusPage.php:189
+#, php-format
 msgid "Time left: %1$s (at %2$s)"
 msgstr ""
 
@@ -1046,8 +1023,8 @@ msgstr ""
 msgid "Send the summary email now"
 msgstr ""
 
-#. translators: %s: email address.
 #: src/Admin/StatusPage.php:202
+#, php-format
 msgid "To %s."
 msgstr ""
 
@@ -1063,13 +1040,127 @@ msgstr ""
 msgid "Stops background work until you resume it. Data is kept."
 msgstr ""
 
+#: src/Health/SiteHealth.php:66
+msgid "Link Keeper background checks"
+msgstr ""
+
+#: src/Health/SiteHealth.php:80
+msgid "Link Keeper checks links in the background"
+msgstr ""
+
+#: src/Health/SiteHealth.php:83
+msgid "Performance"
+msgstr ""
+
+#: src/Health/SiteHealth.php:86
+msgid "The background queue runs on schedule."
+msgstr ""
+
+#: src/Health/SiteHealth.php:90
+msgid "Open the Link Keeper status page"
+msgstr ""
+
+#: src/Health/SiteHealth.php:103
+msgid "Link Keeper could not update its database tables"
+msgstr ""
+
+#: src/Health/SiteHealth.php:104
+msgid "Scanning is paused until the tables are updated. Your content is safe. Deactivating and activating the plugin retries the update."
+msgstr ""
+
+#: src/Health/SiteHealth.php:107
+msgid "Link Keeper paused itself because the site was overloaded"
+msgstr ""
+
+#. translators: %s: date and time.
+#: src/Health/SiteHealth.php:111
+#, php-format
+msgid "While checking links to this site, the server answered with an overload error or timed out. Checks resume automatically at %s. If this happens again, turn on gentle mode in the Link Keeper settings."
+msgstr ""
+
+#: src/Health/SiteHealth.php:117
+msgid "Link Keeper checks are paused"
+msgstr ""
+
+#: src/Health/SiteHealth.php:118
+msgid "Links are not being checked. Resume the checks on the Link Keeper status page."
+msgstr ""
+
+#: src/Health/SiteHealth.php:121
+msgid "Link Keeper background checks are not running"
+msgstr ""
+
+#: src/Health/SiteHealth.php:122
+msgid "There are posts or links waiting to be checked, but the background queue has not run for more than 30 minutes."
+msgstr ""
+
+#: src/Health/SiteHealth.php:124
+msgid "WP-Cron is turned off on this site (DISABLE_WP_CRON). Make sure a server cron job calls wp-cron.php regularly, for example every 5 minutes."
+msgstr ""
+
+#: src/Health/SiteHealth.php:125
+msgid "WordPress runs scheduled tasks when someone visits the site. On a site with few visitors, or when loopback requests fail, ask your host to set up a server cron job for wp-cron.php."
+msgstr ""
+
+#: src/Health/SiteHealth.php:171
+msgid "Yes"
+msgstr ""
+
+#: src/Health/SiteHealth.php:172
+msgid "No"
+msgstr ""
+
+#: src/Health/SiteHealth.php:173
+msgid "Never"
+msgstr ""
+
+#: src/Health/SiteHealth.php:181
+msgid "Version"
+msgstr ""
+
+#: src/Health/SiteHealth.php:185
+msgid "Database schema"
+msgstr ""
+
+#: src/Health/SiteHealth.php:189
+msgid "Checks paused"
+msgstr ""
+
+#: src/Health/SiteHealth.php:199
+msgid "Paused after overload until"
+msgstr ""
+
+#: src/Health/SiteHealth.php:203
+msgid "WP-Cron disabled (DISABLE_WP_CRON)"
+msgstr ""
+
+#. translators: 1: date and time, 2: posts indexed, 3: links checked, 4: seconds.
+#: src/Health/SiteHealth.php:211
+#, php-format
+msgid "%1$s: %2$d posts indexed, %3$d links checked, %4$s s"
+msgstr ""
+
+#: src/Health/SiteHealth.php:223
+msgid "Links"
+msgstr ""
+
+#: src/Health/SiteHealth.php:231
+msgid "Links due for a check"
+msgstr ""
+
+#: src/Health/SiteHealth.php:235
+msgid "Batch size and time budget"
+msgstr ""
+
 #. translators: %s: site name.
 #: src/Notifications/WeeklyDigest.php:158
+#, php-format
 msgid "Link Keeper summary for %s"
 msgstr ""
 
 #. translators: %s: number of links.
 #: src/Notifications/WeeklyDigest.php:163
+#, php-format
 msgid "Links found: %s"
 msgstr ""
 
@@ -1083,6 +1174,7 @@ msgstr ""
 
 #. translators: %s: post title.
 #: src/Notifications/WeeklyDigest.php:176
+#, php-format
 msgid "in “%s”"
 msgstr ""
 
@@ -1092,6 +1184,7 @@ msgstr ""
 
 #. translators: %s: URL of the report.
 #: src/Notifications/WeeklyDigest.php:197
+#, php-format
 msgid "Open the report: %s"
 msgstr ""
 
@@ -1101,6 +1194,7 @@ msgstr ""
 
 #. translators: 1: site name, 2: number of broken links.
 #: src/Notifications/WeeklyDigest.php:203
+#, php-format
 msgid "[%1$s] %2$s broken link"
 msgid_plural "[%1$s] %2$s broken links"
 msgstr[0] ""
@@ -1108,6 +1202,7 @@ msgstr[1] ""
 
 #. translators: 1: site name, 2: number of links.
 #: src/Notifications/WeeklyDigest.php:206
+#, php-format
 msgid "[%1$s] %2$s link needs a manual check"
 msgid_plural "[%1$s] %2$s links need a manual check"
 msgstr[0] ""
@@ -1115,13 +1210,31 @@ msgstr[1] ""
 
 #. translators: %s: site name.
 #: src/Notifications/WeeklyDigest.php:209
+#, php-format
 msgid "[%s] No broken links this week"
 msgstr ""
 
-#: src/Plugin.php:256
+#: src/Plugin.php:253
+msgid "This site uses Link Keeper to find broken links in its content. Link Keeper does not collect information about visitors and sends no data to its authors."
+msgstr ""
+
+#: src/Plugin.php:254
+msgid "Links found in posts, and in comments if comment scanning is turned on, are stored in the site database. To check a link, this site's server requests that address; the linked site sees the server's IP address, not yours. Links to YouTube videos are checked through YouTube's oEmbed service."
+msgstr ""
+
+#: src/Plugin.php:255
+msgid "When a site administrator looks up a broken link in the Internet Archive, that one address is sent to archive.org."
+msgstr ""
+
+#: src/Plugin.php:284
 msgid "Link Keeper could not update its database tables. Scanning is paused; your content and data are safe. Please contact support with the message below."
 msgstr ""
 
 #: src/Queue/Scheduler.php:118
 msgid "Every 5 minutes (Link Keeper)"
+msgstr ""
+
+#. Description of the plugin
+#: link-keeper.php
+msgid "Local broken link checker and content audit. Runs on your own server: no accounts, no cloud, no tracking."
 msgstr ""

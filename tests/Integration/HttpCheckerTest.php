@@ -152,4 +152,26 @@ final class HttpCheckerTest extends TestCase {
 		$this->assertSame( LinkStatus::TIMEOUT, $result->category, 'Not deferred again and again.' );
 	}
 
+	public function test_redirect_from_internal_link_to_other_host_rejects_private_addresses(): void {
+		$unsafe = array();
+		add_filter(
+			'lkeeper_http_args',
+			static function ( $args, $url ) use ( &$unsafe ) {
+				$unsafe[ $url ] = $args['reject_unsafe_urls'];
+				return $args;
+			},
+			10,
+			2
+		);
+		$home = untrailingslashit( home_url() );
+		$this->http_routes[ $home . '/go' ]         = self::response( 302, array( 'location' => $home . '/here' ) );
+		$this->http_routes[ $home . '/here' ]       = self::response( 302, array( 'location' => 'http://intranet.example/' ) );
+		$this->http_routes['http://intranet.example/'] = self::response( 200 );
+
+		$this->checker()->check( $home . '/go', true );
+
+		$this->assertFalse( $unsafe[ $home . '/go' ], 'Own site: private addresses allowed.' );
+		$this->assertFalse( $unsafe[ $home . '/here' ], 'Still the own site after a redirect.' );
+		$this->assertTrue( $unsafe['http://intranet.example/'], 'Another host: full check.' );
+	}
 }

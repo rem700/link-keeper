@@ -1,10 +1,12 @@
 /.git
 /.github
 /tests
+/bin
 /vendor
 /node_modules
 .gitignore
 .distignore
+.gitattributes
 .wp-env.json
 composer.json
 composer.lock
