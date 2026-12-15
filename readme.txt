@@ -1,5 +1,5 @@
 === Link Keeper ===
-Contributors: rem700
+Contributors: dmitryzar
 Tags: broken links, link checker, 404, content audit, seo
 Requires at least: 6.9
 Tested up to: 7.2
