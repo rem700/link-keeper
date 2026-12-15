@@ -16,3 +16,4 @@ phpunit.xml.dist
 TESTING.md
 README.md
 phpstan.neon.dist
+/.wordpress-org
