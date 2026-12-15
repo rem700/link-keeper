@@ -116,7 +116,7 @@ final class SeoMeta {
 			return '';
 		}
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- AIOSEO's own table, read only.
-		return (string) $wpdb->get_var( $wpdb->prepare( "SELECT description FROM {$table} WHERE post_id = %d", $post_id ) );
+		return (string) $wpdb->get_var( $wpdb->prepare( 'SELECT description FROM %i WHERE post_id = %d', $table, $post_id ) );
 	}
 
 	/**

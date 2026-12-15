@@ -51,7 +51,7 @@ final class AuditRepository extends Repository {
 			$wanted[ self::key( $issue['check_type'], $detail ) ] = array( $issue['check_type'], $detail );
 		}
 
-		$placeholders = self::placeholders( $checks );
+		$placeholders = implode( ', ', array_fill( 0, count( $checks ), '%s' ) );
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- own table; values prepared, placeholders built from count.
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
@@ -106,7 +106,7 @@ final class AuditRepository extends Repository {
 			}
 		}
 		foreach ( array_chunk( $stale, 500 ) as $chunk ) {
-			$wpdb->query( "DELETE FROM {$this->table()} WHERE id IN (" . implode( ',', $chunk ) . ')' ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- integers.
+			$wpdb->query( $wpdb->prepare( "DELETE FROM {$this->table()} WHERE id IN (" . implode( ', ', array_fill( 0, count( $chunk ), '%d' ) ) . ')', $chunk ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- one %d per ID.
 		}
 		// phpcs:enable
 
@@ -165,7 +165,7 @@ final class AuditRepository extends Repository {
 		if ( array() === $checks ) {
 			return;
 		}
-		$placeholders = self::placeholders( $checks );
+		$placeholders = implode( ', ', array_fill( 0, count( $checks ), '%s' ) );
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- own table; values prepared, placeholders built from count.
 		$wpdb->query( $wpdb->prepare( "DELETE FROM {$this->table()} WHERE check_type IN ({$placeholders})", $checks ) );
 	}
@@ -184,7 +184,7 @@ final class AuditRepository extends Repository {
 			return 0;
 		}
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared -- own table; integer IDs.
-		return (int) $wpdb->query( $wpdb->prepare( "UPDATE {$this->table()} SET dismissed = %d WHERE id IN (" . implode( ',', $ids ) . ')', $dismissed ? 1 : 0 ) );
+		return (int) $wpdb->query( $wpdb->prepare( "UPDATE {$this->table()} SET dismissed = %d WHERE id IN (" . implode( ', ', array_fill( 0, count( $ids ), '%d' ) ) . ')', array_merge( array( $dismissed ? 1 : 0 ), $ids ) ) );
 	}
 
 	/**
@@ -244,6 +244,7 @@ final class AuditRepository extends Repository {
 		$from      = "{$this->table()} a INNER JOIN {$wpdb->posts} p ON p.ID = a.object_id";
 
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared -- own table; every value goes through prepare().
+		// phpcs:disable PluginCheck.Security.DirectDB.UnescapedDBParameter -- filter conditions are fixed SQL fragments chosen above; every value is a placeholder in $params.
 		$total = (int) $wpdb->get_var( self::prepare( "SELECT COUNT(*) FROM {$from} WHERE {$where_sql}", $params ) );
 		$items = $wpdb->get_results(
 			self::prepare(

@@ -55,7 +55,7 @@ final class Uninstaller {
 		global $wpdb;
 		foreach ( Schema::all_tables() as $table ) {
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery.SchemaChange -- own tables, removed on uninstall.
-			$wpdb->query( "DROP TABLE IF EXISTS `{$table}`" );
+			$wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', $table ) );
 		}
 		foreach ( self::option_names() as $option ) {
 			delete_option( $option );

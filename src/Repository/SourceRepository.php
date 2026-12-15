@@ -57,8 +57,8 @@ final class SourceRepository extends Repository {
 		if ( array() === $post_types || array() === $post_statuses ) {
 			return 0;
 		}
-		$type_placeholders   = self::placeholders( $post_types );
-		$status_placeholders = self::placeholders( $post_statuses );
+		$type_placeholders   = implode( ', ', array_fill( 0, count( $post_types ), '%s' ) );
+		$status_placeholders = implode( ', ', array_fill( 0, count( $post_statuses ), '%s' ) );
 
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- own table, placeholders built above, $sql comes from prepare().
 		$sql = $wpdb->prepare(
@@ -132,15 +132,13 @@ final class SourceRepository extends Repository {
 		);
 		$rows = (array) $rows;
 		if ( array() !== $rows ) {
-			$keys   = array();
 			$params = array( self::PROCESSING );
 			foreach ( $rows as $row ) {
-				$keys[]   = '(%s, %d)';
 				$params[] = $row['source_type'];
 				$params[] = $row['source_id'];
 			}
-			// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- one (%s, %d) pair per row.
-			$wpdb->query( $wpdb->prepare( "UPDATE {$this->table()} SET dirty = %d WHERE (source_type, source_id) IN (" . implode( ', ', $keys ) . ')', $params ) );
+			// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- one (%s, %d) pair per row.
+			$wpdb->query( $wpdb->prepare( "UPDATE {$this->table()} SET dirty = %d WHERE (source_type, source_id) IN (" . implode( ', ', array_fill( 0, count( $rows ), '(%s, %d)' ) ) . ')', $params ) );
 		}
 		// phpcs:enable
 

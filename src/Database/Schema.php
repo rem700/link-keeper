@@ -51,7 +51,7 @@ final class Schema {
 		global $wpdb;
 		$suppress = $wpdb->suppress_errors( true );
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name is built internally.
-		$result = $wpdb->query( "SELECT 1 FROM `{$full_name}` LIMIT 1" );
+		$result = $wpdb->query( $wpdb->prepare( 'SELECT 1 FROM %i LIMIT 1', $full_name ) );
 		$wpdb->suppress_errors( $suppress );
 		return false !== $result;
 	}

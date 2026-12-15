@@ -33,10 +33,8 @@ final class InstanceRepository extends Repository {
 		$this->delete_for_source( $type, $id );
 
 		foreach ( array_chunk( $rows, self::INSERT_CHUNK ) as $chunk ) {
-			$placeholders = array();
-			$values       = array();
+			$values = array();
 			foreach ( $chunk as $row ) {
-				$placeholders[] = '(%d, %s, %d, %s, %s, %s, %s, %d)';
 				array_push(
 					$values,
 					(int) $row['link_id'],
@@ -49,10 +47,10 @@ final class InstanceRepository extends Repository {
 					min( 65535, (int) $row['occurrence'] )
 				);
 			}
-			// phpcs:disable WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- own table, placeholders built above.
+			// phpcs:disable WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- own table, one placeholder group per row.
 			$wpdb->query(
 				$wpdb->prepare(
-					"INSERT INTO {$this->table()} (link_id, source_type, source_id, element, attr, raw_url, anchor_text, occurrence) VALUES " . implode( ', ', $placeholders ),
+					"INSERT INTO {$this->table()} (link_id, source_type, source_id, element, attr, raw_url, anchor_text, occurrence) VALUES " . implode( ', ', array_fill( 0, count( $chunk ), '(%d, %s, %d, %s, %s, %s, %s, %d)' ) ),
 					$values
 				)
 			);
@@ -106,7 +104,8 @@ final class InstanceRepository extends Repository {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own tables.
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
-				"SELECT i.*, l.url, l.is_internal, l.target_post_id FROM {$this->table()} i INNER JOIN {$links} l ON l.id = i.link_id WHERE i.source_type = %s AND i.source_id = %d ORDER BY i.occurrence ASC", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				"SELECT i.*, l.url, l.is_internal, l.target_post_id FROM {$this->table()} i INNER JOIN %i l ON l.id = i.link_id WHERE i.source_type = %s AND i.source_id = %d ORDER BY i.occurrence ASC", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				$links,
 				$type,
 				$id
 			),
@@ -157,7 +156,7 @@ final class InstanceRepository extends Repository {
 		if ( array() === $link_ids ) {
 			return array();
 		}
-		$placeholders = self::placeholders( $link_ids, '%d' );
+		$placeholders = implode( ', ', array_fill( 0, count( $link_ids ), '%d' ) );
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- own table, placeholders built above.
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
