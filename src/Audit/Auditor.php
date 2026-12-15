@@ -245,8 +245,10 @@ final class Auditor {
 				(int) get_option( 'wp_page_for_privacy_policy' ),
 			)
 		);
+		$skip = self::with_translations( array_values( $skip ) );
 		/**
-		 * Filters posts never reported as orphans (front page, blog page, privacy policy by default).
+		 * Filters posts never reported as orphans (front page, blog page, privacy policy
+		 * and their translations by default).
 		 *
 		 * @param int[] $skip Post IDs.
 		 */
@@ -293,5 +295,32 @@ final class Auditor {
 			}
 		}
 		return array_keys( $linked );
+	}
+
+	/**
+	 * Adds the translations of the given posts (Polylang, WPML): on a multilingual
+	 * site every language has its own front page, blog page and privacy policy.
+	 *
+	 * @param int[] $ids Post IDs.
+	 * @return int[]
+	 */
+	public static function with_translations( array $ids ): array {
+		$all = $ids;
+		foreach ( $ids as $id ) {
+			if ( function_exists( 'pll_get_post_translations' ) ) {
+				$all = array_merge( $all, array_values( (array) pll_get_post_translations( $id ) ) );
+			}
+			if ( has_filter( 'wpml_element_trid' ) ) {
+				$type         = 'post_' . get_post_type( $id );
+				$trid         = apply_filters( 'wpml_element_trid', null, $id, $type ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WPML API.
+				$translations = $trid ? apply_filters( 'wpml_get_element_translations', null, $trid, $type ) : null; // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WPML API.
+				foreach ( is_array( $translations ) ? $translations : array() as $translation ) {
+					if ( is_object( $translation ) && isset( $translation->element_id ) ) {
+						$all[] = (int) $translation->element_id;
+					}
+				}
+			}
+		}
+		return array_values( array_unique( array_filter( array_map( 'intval', $all ) ) ) );
 	}
 }

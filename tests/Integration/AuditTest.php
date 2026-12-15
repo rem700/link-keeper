@@ -155,6 +155,27 @@ final class AuditTest extends TestCase {
 		$this->assertNotContains( $front . ':', $this->rows( Auditor::ORPHAN ) );
 	}
 
+	public function test_translated_front_pages_are_not_orphans(): void {
+		$front = self::factory()->post->create( array( 'post_type' => 'page' ) );
+		$ua    = self::factory()->post->create( array( 'post_type' => 'page' ) );
+		$other = self::factory()->post->create( array( 'post_type' => 'page' ) );
+		update_option( 'show_on_front', 'page' );
+		update_option( 'page_on_front', $front );
+		// WPML's API, as a multilingual plugin answers it.
+		$trid = static fn( $value, $id ) => in_array( (int) $id, array( $front, $ua ), true ) ? 7 : $value;
+		$list = static fn( $value, $t ) => 7 === $t ? array( (object) array( 'element_id' => $front ), (object) array( 'element_id' => $ua ) ) : $value;
+		add_filter( 'wpml_element_trid', $trid, 10, 2 );
+		add_filter( 'wpml_get_element_translations', $list, 10, 2 );
+
+		$this->run_queue();
+		$orphans = $this->rows( Auditor::ORPHAN );
+
+		remove_filter( 'wpml_element_trid', $trid );
+		remove_filter( 'wpml_get_element_translations', $list );
+		$this->assertNotContains( $ua . ':', $orphans, 'The front page in another language is a front page too.' );
+		$this->assertContains( $other . ':', $orphans );
+	}
+
 	public function test_meta_description_with_yoast(): void {
 		add_filter( 'lkeeper_seo_provider', static fn() => 'yoast' );
 		delete_option( 'wpseo_titles' );
