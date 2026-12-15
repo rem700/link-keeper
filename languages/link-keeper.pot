@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-15T14:30:30+00:00\n"
+"POT-Creation-Date: 2026-12-15T15:52:43+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.9.0\n"
 "X-Domain: link-keeper\n"
@@ -71,7 +71,7 @@ msgstr ""
 
 #: src/Admin/Admin.php:139
 #: src/Admin/ReportPage.php:304
-#: src/Admin/ReportPage.php:407
+#: src/Admin/ReportPage.php:408
 msgid "Link report"
 msgstr ""
 
@@ -87,8 +87,8 @@ msgid "Scan status"
 msgstr ""
 
 #: src/Admin/Admin.php:143
-#: src/Admin/ReportPage.php:371
-#: src/Admin/ReportTable.php:124
+#: src/Admin/ReportPage.php:372
+#: src/Admin/ReportTable.php:126
 msgid "Status"
 msgstr ""
 
@@ -149,7 +149,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: src/Admin/Admin.php:238
-#: src/Admin/ReportPage.php:408
+#: src/Admin/ReportPage.php:409
 msgid "Nothing selected."
 msgstr ""
 
@@ -231,7 +231,7 @@ msgid "No supported SEO plugin (Yoast SEO, Rank Math, SEOPress, All in One SEO) 
 msgstr ""
 
 #: src/Admin/AuditPage.php:157
-#: src/Admin/ReportPage.php:339
+#: src/Admin/ReportPage.php:340
 msgid "Download CSV"
 msgstr ""
 
@@ -245,7 +245,7 @@ msgid "Search"
 msgstr ""
 
 #: src/Admin/AuditTable.php:89
-#: src/Admin/ReportPage.php:501
+#: src/Admin/ReportPage.php:502
 msgid "Post"
 msgstr ""
 
@@ -255,7 +255,7 @@ msgstr ""
 
 #: src/Admin/AuditTable.php:94
 #: src/Admin/AuditTable.php:163
-#: src/Admin/ReportTable.php:247
+#: src/Admin/ReportTable.php:249
 msgid "Post type"
 msgstr ""
 
@@ -274,12 +274,12 @@ msgid "Hide"
 msgstr ""
 
 #: src/Admin/AuditTable.php:164
-#: src/Admin/ReportTable.php:248
+#: src/Admin/ReportTable.php:250
 msgid "All post types"
 msgstr ""
 
 #: src/Admin/AuditTable.php:172
-#: src/Admin/ReportTable.php:258
+#: src/Admin/ReportTable.php:270
 msgid "Filter"
 msgstr ""
 
@@ -572,215 +572,223 @@ msgstr ""
 msgid "Show all posts"
 msgstr ""
 
-#: src/Admin/ReportPage.php:344
+#: src/Admin/ReportPage.php:345
 msgid "Search URLs"
 msgstr ""
 
-#: src/Admin/ReportPage.php:357
+#: src/Admin/ReportPage.php:358
 msgid "Scanning is paused."
 msgstr ""
 
-#: src/Admin/ReportPage.php:359
+#: src/Admin/ReportPage.php:360
 msgid "Open status"
 msgstr ""
 
 #. translators: %s: number of links.
-#: src/Admin/ReportPage.php:369
+#: src/Admin/ReportPage.php:370
 msgid "%s link is waiting for its first check."
 msgid_plural "%s links are waiting for their first check."
 msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: post title.
-#: src/Admin/ReportPage.php:386
+#: src/Admin/ReportPage.php:387
 msgid "Links in “%s”."
 msgstr ""
 
 #. translators: %d: comment ID.
-#: src/Admin/ReportPage.php:389
+#: src/Admin/ReportPage.php:390
 msgid "Links in comment #%d."
 msgstr ""
 
-#: src/Admin/ReportPage.php:408
-#: src/Admin/ReportPage.php:449
+#: src/Admin/ReportPage.php:409
+#: src/Admin/ReportPage.php:450
 msgid "Back to the report"
 msgstr ""
 
-#: src/Admin/ReportPage.php:413
+#: src/Admin/ReportPage.php:414
 msgid "Remove links, keep the text"
 msgstr ""
 
-#: src/Admin/ReportPage.php:414
-#: src/Admin/ReportTable.php:321
+#: src/Admin/ReportPage.php:415
+#: src/Admin/ReportTable.php:333
 msgid "Replace URL"
 msgstr ""
 
-#: src/Admin/ReportPage.php:415
+#: src/Admin/ReportPage.php:416
 msgid "Use the final URL of the redirect"
 msgstr ""
 
-#: src/Admin/ReportPage.php:434
-#: src/Admin/ReportPage.php:462
+#: src/Admin/ReportPage.php:435
+#: src/Admin/ReportPage.php:463
 msgid "Cancel"
 msgstr ""
 
-#: src/Admin/ReportPage.php:448
+#: src/Admin/ReportPage.php:449
 msgid "Nothing can be changed automatically. Use the edit links above to fix these places by hand."
 msgstr ""
 
-#: src/Admin/ReportPage.php:453
+#: src/Admin/ReportPage.php:454
 msgid "Each post is saved with a revision, so the change can be undone from the editor. Comments have no revisions."
 msgstr ""
 
-#: src/Admin/ReportPage.php:461
+#: src/Admin/ReportPage.php:462
 msgid "Apply changes"
 msgstr ""
 
-#: src/Admin/ReportPage.php:479
+#: src/Admin/ReportPage.php:480
 msgid "New URL"
 msgstr ""
 
-#: src/Admin/ReportPage.php:481
+#: src/Admin/ReportPage.php:482
 msgid "Preview"
 msgstr ""
 
-#: src/Admin/ReportPage.php:484
+#: src/Admin/ReportPage.php:485
 msgid "Enter a full URL starting with http:// or https://, or a path starting with /."
 msgstr ""
 
-#: src/Admin/ReportPage.php:496
+#: src/Admin/ReportPage.php:497
 msgid "These links are not used in any post or comment anymore."
 msgstr ""
 
-#: src/Admin/ReportPage.php:502
+#: src/Admin/ReportPage.php:503
 msgid "Before"
 msgstr ""
 
-#: src/Admin/ReportPage.php:503
+#: src/Admin/ReportPage.php:504
 msgid "After"
 msgstr ""
 
 #. translators: %d: number of changes.
-#: src/Admin/ReportPage.php:526
+#: src/Admin/ReportPage.php:527
 msgid "%d change"
 msgid_plural "%d changes"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Admin/ReportTable.php:123
+#: src/Admin/ReportTable.php:125
 msgid "URL"
 msgstr ""
 
-#: src/Admin/ReportTable.php:125
+#: src/Admin/ReportTable.php:127
 msgid "Found in"
 msgstr ""
 
-#: src/Admin/ReportTable.php:126
+#: src/Admin/ReportTable.php:128
 msgid "Last check"
 msgstr ""
 
-#: src/Admin/ReportTable.php:146
+#: src/Admin/ReportTable.php:148
 msgid "Recheck now"
 msgstr ""
 
-#: src/Admin/ReportTable.php:147
-#: src/Admin/ReportTable.php:316
+#: src/Admin/ReportTable.php:149
+#: src/Admin/ReportTable.php:328
 msgid "Ignore"
 msgstr ""
 
-#: src/Admin/ReportTable.php:148
-#: src/Admin/ReportTable.php:314
+#: src/Admin/ReportTable.php:150
+#: src/Admin/ReportTable.php:326
 msgid "Stop ignoring"
 msgstr ""
 
-#: src/Admin/ReportTable.php:149
+#: src/Admin/ReportTable.php:151
 msgid "Remove link (keep text)…"
 msgstr ""
 
-#: src/Admin/ReportTable.php:150
+#: src/Admin/ReportTable.php:152
 msgid "Use final URL of redirect…"
 msgstr ""
 
-#: src/Admin/ReportTable.php:227
+#: src/Admin/ReportTable.php:229
 msgid "Type"
 msgstr ""
 
-#: src/Admin/ReportTable.php:228
+#: src/Admin/ReportTable.php:230
 msgid "All types"
 msgstr ""
 
-#: src/Admin/ReportTable.php:234
+#: src/Admin/ReportTable.php:236
 msgid "Internal or external"
 msgstr ""
 
-#: src/Admin/ReportTable.php:238
+#: src/Admin/ReportTable.php:240
 msgid "Internal and external"
 msgstr ""
 
-#: src/Admin/ReportTable.php:239
+#: src/Admin/ReportTable.php:241
 msgid "Internal"
 msgstr ""
 
-#: src/Admin/ReportTable.php:240
+#: src/Admin/ReportTable.php:242
 msgid "External"
 msgstr ""
 
-#: src/Admin/ReportTable.php:267
+#: src/Admin/ReportTable.php:258
+msgid "Language"
+msgstr ""
+
+#: src/Admin/ReportTable.php:259
+msgid "All languages"
+msgstr ""
+
+#: src/Admin/ReportTable.php:279
 msgid "No problems found. Links that fail once are rechecked before they show up here."
 msgstr ""
 
-#: src/Admin/ReportTable.php:270
+#: src/Admin/ReportTable.php:282
 msgid "No links found."
 msgstr ""
 
-#: src/Admin/ReportTable.php:306
+#: src/Admin/ReportTable.php:318
 msgid "Internal link"
 msgstr ""
 
-#: src/Admin/ReportTable.php:311
+#: src/Admin/ReportTable.php:323
 msgid "Recheck"
 msgstr ""
 
-#: src/Admin/ReportTable.php:319
+#: src/Admin/ReportTable.php:331
 msgid "Remove link"
 msgstr ""
 
-#: src/Admin/ReportTable.php:337
+#: src/Admin/ReportTable.php:349
 msgid "Sends this URL to archive.org to find a saved copy"
 msgstr ""
 
-#: src/Admin/ReportTable.php:338
+#: src/Admin/ReportTable.php:350
 msgid "Find in Web Archive"
 msgstr ""
 
-#: src/Admin/ReportTable.php:342
+#: src/Admin/ReportTable.php:354
 msgid "Use final URL"
 msgstr ""
 
 #. translators: %s: time, e.g. "5 hours".
-#: src/Admin/ReportTable.php:367
+#: src/Admin/ReportTable.php:379
 msgid "Time to next check: %s"
 msgstr ""
 
 #. translators: %d: number of other posts.
-#: src/Admin/ReportTable.php:402
+#: src/Admin/ReportTable.php:414
 msgid "and %d more"
 msgid_plural "and %d more"
 msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: time difference, e.g. "5 mins".
-#: src/Admin/ReportTable.php:421
+#: src/Admin/ReportTable.php:433
 msgid "%s ago"
 msgstr ""
 
 #. translators: %s: post title.
-#: src/Admin/ReportTable.php:446
+#: src/Admin/ReportTable.php:458
 #: src/Extraction/Sources/CommentSource.php:94
 msgid "Comment on “%s”"
 msgstr ""
 
-#: src/Admin/ReportTable.php:455
+#: src/Admin/ReportTable.php:467
 msgid "All links in this post"
 msgstr ""
 

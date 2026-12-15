@@ -58,7 +58,7 @@ msgstr "Сразу проверяет указанные ссылки (до 15 �
 
 #: src/Admin/Admin.php:139
 #: src/Admin/ReportPage.php:304
-#: src/Admin/ReportPage.php:407
+#: src/Admin/ReportPage.php:408
 msgid "Link report"
 msgstr "Отчёт о ссылках"
 
@@ -74,8 +74,8 @@ msgid "Scan status"
 msgstr "Состояние проверки"
 
 #: src/Admin/Admin.php:143
-#: src/Admin/ReportPage.php:371
-#: src/Admin/ReportTable.php:124
+#: src/Admin/ReportPage.php:372
+#: src/Admin/ReportTable.php:126
 msgid "Status"
 msgstr "Состояние"
 
@@ -148,7 +148,7 @@ msgstr[1] "%d записи не изменены."
 msgstr[2] "%d записей не изменено."
 
 #: src/Admin/Admin.php:238
-#: src/Admin/ReportPage.php:408
+#: src/Admin/ReportPage.php:409
 msgid "Nothing selected."
 msgstr "Ничего не выбрано."
 
@@ -235,7 +235,7 @@ msgid "No supported SEO plugin (Yoast SEO, Rank Math, SEOPress, All in One SEO) 
 msgstr "Не найден поддерживаемый SEO-плагин (Yoast SEO, Rank Math, SEOPress, All in One SEO), поэтому мета-описания не проверяются."
 
 #: src/Admin/AuditPage.php:157
-#: src/Admin/ReportPage.php:339
+#: src/Admin/ReportPage.php:340
 msgid "Download CSV"
 msgstr "Скачать CSV"
 
@@ -250,7 +250,7 @@ msgid "Search"
 msgstr "Поиск"
 
 #: src/Admin/AuditTable.php:89
-#: src/Admin/ReportPage.php:501
+#: src/Admin/ReportPage.php:502
 msgid "Post"
 msgstr "Запись"
 
@@ -260,7 +260,7 @@ msgstr "Подробности"
 
 #: src/Admin/AuditTable.php:94
 #: src/Admin/AuditTable.php:163
-#: src/Admin/ReportTable.php:247
+#: src/Admin/ReportTable.php:249
 msgid "Post type"
 msgstr "Тип записи"
 
@@ -279,12 +279,12 @@ msgid "Hide"
 msgstr "Скрыть"
 
 #: src/Admin/AuditTable.php:164
-#: src/Admin/ReportTable.php:248
+#: src/Admin/ReportTable.php:250
 msgid "All post types"
 msgstr "Все типы записей"
 
 #: src/Admin/AuditTable.php:172
-#: src/Admin/ReportTable.php:258
+#: src/Admin/ReportTable.php:270
 msgid "Filter"
 msgstr "Фильтр"
 
@@ -580,20 +580,20 @@ msgstr "Результаты поиска: %s"
 msgid "Show all posts"
 msgstr "Показать все записи"
 
-#: src/Admin/ReportPage.php:344
+#: src/Admin/ReportPage.php:345
 msgid "Search URLs"
 msgstr "Искать URL"
 
-#: src/Admin/ReportPage.php:357
+#: src/Admin/ReportPage.php:358
 msgid "Scanning is paused."
 msgstr "Проверка приостановлена."
 
-#: src/Admin/ReportPage.php:359
+#: src/Admin/ReportPage.php:360
 msgid "Open status"
 msgstr "Открыть состояние"
 
 #. translators: %s: number of links.
-#: src/Admin/ReportPage.php:369
+#: src/Admin/ReportPage.php:370
 #, php-format
 msgid "%s link is waiting for its first check."
 msgid_plural "%s links are waiting for their first check."
@@ -602,78 +602,78 @@ msgstr[1] "%s ссылки ждут первой проверки."
 msgstr[2] "%s ссылок ждут первой проверки."
 
 #. translators: %s: post title.
-#: src/Admin/ReportPage.php:386
+#: src/Admin/ReportPage.php:387
 #, php-format
 msgid "Links in “%s”."
 msgstr "Ссылки в «%s»."
 
 #. translators: %d: comment ID.
-#: src/Admin/ReportPage.php:389
+#: src/Admin/ReportPage.php:390
 #, php-format
 msgid "Links in comment #%d."
 msgstr "Ссылки в комментарии #%d."
 
-#: src/Admin/ReportPage.php:408
-#: src/Admin/ReportPage.php:449
+#: src/Admin/ReportPage.php:409
+#: src/Admin/ReportPage.php:450
 msgid "Back to the report"
 msgstr "Вернуться к отчёту"
 
-#: src/Admin/ReportPage.php:413
+#: src/Admin/ReportPage.php:414
 msgid "Remove links, keep the text"
 msgstr "Удалить ссылки, сохранить текст"
 
-#: src/Admin/ReportPage.php:414
-#: src/Admin/ReportTable.php:321
+#: src/Admin/ReportPage.php:415
+#: src/Admin/ReportTable.php:333
 msgid "Replace URL"
 msgstr "Заменить URL"
 
-#: src/Admin/ReportPage.php:415
+#: src/Admin/ReportPage.php:416
 msgid "Use the final URL of the redirect"
 msgstr "Использовать конечный URL редиректа"
 
-#: src/Admin/ReportPage.php:434
-#: src/Admin/ReportPage.php:462
+#: src/Admin/ReportPage.php:435
+#: src/Admin/ReportPage.php:463
 msgid "Cancel"
 msgstr "Отмена"
 
-#: src/Admin/ReportPage.php:448
+#: src/Admin/ReportPage.php:449
 msgid "Nothing can be changed automatically. Use the edit links above to fix these places by hand."
 msgstr "Автоматически ничего изменить нельзя. Исправьте эти места вручную по ссылкам выше."
 
-#: src/Admin/ReportPage.php:453
+#: src/Admin/ReportPage.php:454
 msgid "Each post is saved with a revision, so the change can be undone from the editor. Comments have no revisions."
 msgstr "Для каждой записи сохраняется редакция, поэтому изменение можно отменить в редакторе. У комментариев редакций нет."
 
-#: src/Admin/ReportPage.php:461
+#: src/Admin/ReportPage.php:462
 msgid "Apply changes"
 msgstr "Применить изменения"
 
-#: src/Admin/ReportPage.php:479
+#: src/Admin/ReportPage.php:480
 msgid "New URL"
 msgstr "Новый URL"
 
-#: src/Admin/ReportPage.php:481
+#: src/Admin/ReportPage.php:482
 msgid "Preview"
 msgstr "Предпросмотр"
 
-#: src/Admin/ReportPage.php:484
+#: src/Admin/ReportPage.php:485
 msgid "Enter a full URL starting with http:// or https://, or a path starting with /."
 msgstr "Введите полный URL, начинающийся с http:// или https://, или путь, начинающийся с /."
 
-#: src/Admin/ReportPage.php:496
+#: src/Admin/ReportPage.php:497
 msgid "These links are not used in any post or comment anymore."
 msgstr "Эти ссылки больше не используются ни в записях, ни в комментариях."
 
-#: src/Admin/ReportPage.php:502
+#: src/Admin/ReportPage.php:503
 msgid "Before"
 msgstr "До"
 
-#: src/Admin/ReportPage.php:503
+#: src/Admin/ReportPage.php:504
 msgid "After"
 msgstr "После"
 
 #. translators: %d: number of changes.
-#: src/Admin/ReportPage.php:526
+#: src/Admin/ReportPage.php:527
 #, php-format
 msgid "%d change"
 msgid_plural "%d changes"
@@ -681,104 +681,104 @@ msgstr[0] "%d изменение"
 msgstr[1] "%d изменения"
 msgstr[2] "%d изменений"
 
-#: src/Admin/ReportTable.php:123
+#: src/Admin/ReportTable.php:125
 msgid "URL"
 msgstr "URL"
 
-#: src/Admin/ReportTable.php:125
+#: src/Admin/ReportTable.php:127
 msgid "Found in"
 msgstr "Где найдена"
 
-#: src/Admin/ReportTable.php:126
+#: src/Admin/ReportTable.php:128
 msgid "Last check"
 msgstr "Последняя проверка"
 
-#: src/Admin/ReportTable.php:146
+#: src/Admin/ReportTable.php:148
 msgid "Recheck now"
 msgstr "Проверить сейчас"
 
-#: src/Admin/ReportTable.php:147
-#: src/Admin/ReportTable.php:316
+#: src/Admin/ReportTable.php:149
+#: src/Admin/ReportTable.php:328
 msgid "Ignore"
 msgstr "Игнорировать"
 
-#: src/Admin/ReportTable.php:148
-#: src/Admin/ReportTable.php:314
+#: src/Admin/ReportTable.php:150
+#: src/Admin/ReportTable.php:326
 msgid "Stop ignoring"
 msgstr "Не игнорировать"
 
-#: src/Admin/ReportTable.php:149
+#: src/Admin/ReportTable.php:151
 msgid "Remove link (keep text)…"
 msgstr "Удалить ссылку (оставить текст)…"
 
-#: src/Admin/ReportTable.php:150
+#: src/Admin/ReportTable.php:152
 msgid "Use final URL of redirect…"
 msgstr "Использовать конечный URL редиректа…"
 
-#: src/Admin/ReportTable.php:227
+#: src/Admin/ReportTable.php:229
 msgid "Type"
 msgstr "Тип"
 
-#: src/Admin/ReportTable.php:228
+#: src/Admin/ReportTable.php:230
 msgid "All types"
 msgstr "Все типы"
 
-#: src/Admin/ReportTable.php:234
+#: src/Admin/ReportTable.php:236
 msgid "Internal or external"
 msgstr "Внутренние или внешние"
 
-#: src/Admin/ReportTable.php:238
+#: src/Admin/ReportTable.php:240
 msgid "Internal and external"
 msgstr "Внутренние и внешние"
 
-#: src/Admin/ReportTable.php:239
+#: src/Admin/ReportTable.php:241
 msgid "Internal"
 msgstr "Внутренние"
 
-#: src/Admin/ReportTable.php:240
+#: src/Admin/ReportTable.php:242
 msgid "External"
 msgstr "Внешние"
 
-#: src/Admin/ReportTable.php:267
+#: src/Admin/ReportTable.php:279
 msgid "No problems found. Links that fail once are rechecked before they show up here."
 msgstr "Проблем не найдено. Ссылка, которая не открылась один раз, сначала перепроверяется и только потом попадает сюда."
 
-#: src/Admin/ReportTable.php:270
+#: src/Admin/ReportTable.php:282
 msgid "No links found."
 msgstr "Ссылки не найдены."
 
-#: src/Admin/ReportTable.php:306
+#: src/Admin/ReportTable.php:318
 msgid "Internal link"
 msgstr "Внутренняя ссылка"
 
-#: src/Admin/ReportTable.php:311
+#: src/Admin/ReportTable.php:323
 msgid "Recheck"
 msgstr "Перепроверить"
 
-#: src/Admin/ReportTable.php:319
+#: src/Admin/ReportTable.php:331
 msgid "Remove link"
 msgstr "Удалить ссылку"
 
-#: src/Admin/ReportTable.php:337
+#: src/Admin/ReportTable.php:349
 msgid "Sends this URL to archive.org to find a saved copy"
 msgstr "Отправляет этот адрес на archive.org, чтобы найти сохранённую копию"
 
-#: src/Admin/ReportTable.php:338
+#: src/Admin/ReportTable.php:350
 msgid "Find in Web Archive"
 msgstr "Найти в Web Archive"
 
-#: src/Admin/ReportTable.php:342
+#: src/Admin/ReportTable.php:354
 msgid "Use final URL"
 msgstr "Использовать конечный URL"
 
 #. translators: %s: time, e.g. "5 hours".
-#: src/Admin/ReportTable.php:367
+#: src/Admin/ReportTable.php:379
 #, php-format
 msgid "Time to next check: %s"
 msgstr "До следующей проверки: %s"
 
 #. translators: %d: number of other posts.
-#: src/Admin/ReportTable.php:402
+#: src/Admin/ReportTable.php:414
 #, php-format
 msgid "and %d more"
 msgid_plural "and %d more"
@@ -787,19 +787,19 @@ msgstr[1] "и ещё %d"
 msgstr[2] "и ещё %d"
 
 #. translators: %s: time difference, e.g. "5 mins".
-#: src/Admin/ReportTable.php:421
+#: src/Admin/ReportTable.php:433
 #, php-format
 msgid "%s ago"
 msgstr "%s назад"
 
 #. translators: %s: post title.
-#: src/Admin/ReportTable.php:446
+#: src/Admin/ReportTable.php:458
 #: src/Extraction/Sources/CommentSource.php:94
 #, php-format
 msgid "Comment on “%s”"
 msgstr "Комментарий к «%s»"
 
-#: src/Admin/ReportTable.php:455
+#: src/Admin/ReportTable.php:467
 msgid "All links in this post"
 msgstr "Все ссылки в этой записи"
 
@@ -1164,3 +1164,11 @@ msgstr "За один запуск не больше %1$d записей, %2$d �
 #: src/Admin/StatusPage.php:145
 msgid "Your site answered slowly or with an overload error (503, 508 or 429), so scanning waits until %s to spare the server. If this happens often, turn on gentle mode in the settings."
 msgstr "Ваш сайт ответил слишком медленно или ошибкой перегрузки (503, 508 или 429), поэтому сканирование подождёт до %s, чтобы не нагружать сервер. Если это повторяется, включите бережный режим в настройках."
+
+#: src/Admin/ReportTable.php:258
+msgid "Language"
+msgstr "Язык"
+
+#: src/Admin/ReportTable.php:259
+msgid "All languages"
+msgstr "Все языки"

@@ -9,6 +9,7 @@ namespace LinkKeeper\Repository;
 
 use LinkKeeper\Checking\LinkStatus;
 use LinkKeeper\Database\Schema;
+use LinkKeeper\Support\Languages;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -69,7 +70,7 @@ final class ReportQuery extends Repository {
 	/**
 	 * Finds links.
 	 *
-	 * @param array<string, mixed> $args tab, element, scope, post_type, source_type, source_id, search, orderby, order, per_page, paged.
+	 * @param array<string, mixed> $args tab, element, scope, post_type, language, source_type, source_id, search, orderby, order, per_page, paged.
 	 * @return array{items: array<int, array<string, mixed>>, total: int}
 	 */
 	public function find( array $args ): array {
@@ -123,6 +124,12 @@ final class ReportQuery extends Repository {
 			$join         = "INNER JOIN {$wpdb->posts} p ON p.ID = i.source_id AND i.source_type = 'post'";
 			$sub[]        = 'p.post_type = %s';
 			$sub_params[] = $post_type;
+		}
+		$language = Languages::post_filter( (string) ( $args['language'] ?? '' ), 'i.source_id' );
+		if ( null !== $language ) {
+			$join      .= ' ' . $language['join'];
+			$sub[]      = "i.source_type = 'post' AND " . $language['where'];
+			$sub_params = array_merge( $sub_params, $language['params'] );
 		}
 		if ( array() !== $sub ) {
 			$where[] = "EXISTS ( SELECT 1 FROM {$instances} i {$join} WHERE i.link_id = l.id AND " . implode( ' AND ', $sub ) . ' )';

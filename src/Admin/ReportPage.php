@@ -327,12 +327,13 @@ final class ReportPage {
 				CsvExport::url(
 					'links',
 					array(
-						'tab'       => $filters['tab'],
-						'element'   => $filters['element'],
-						'scope'     => $filters['scope'],
-						'post_type' => $filters['post_type'],
-						'source'    => $filters['source_id'] > 0 ? $filters['source_type'] . ':' . $filters['source_id'] : '',
-						's'         => $filters['search'],
+						'tab'         => $filters['tab'],
+						'element'     => $filters['element'],
+						'scope'       => $filters['scope'],
+						'post_type'   => $filters['post_type'],
+						'lang_filter' => $filters['language'],
+						'source'      => $filters['source_id'] > 0 ? $filters['source_type'] . ':' . $filters['source_id'] : '',
+						's'           => $filters['search'],
 					)
 				)
 			),

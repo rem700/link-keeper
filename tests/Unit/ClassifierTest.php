@@ -52,6 +52,27 @@ final class ClassifierTest extends TestCase {
 		$this->assertSame( 'https://a.com/new', $result->final_url );
 	}
 
+	public function test_short_link_redirect_is_ok_and_keeps_target(): void {
+		$long   = 'https://www.google.com/maps/place/Studio/@47.47,19.06,21z?authuser=1';
+		$result = ( new Classifier() )->from_response( 200, array(), 'https://maps.app.goo.gl/ub7ZqFf74eB5SbbGA', $long, 1, 10 );
+		$this->assertSame( LinkStatus::OK, $result->category );
+		$this->assertSame( $long, $result->final_url );
+
+		$this->assertSame( LinkStatus::OK, ( new Classifier() )->from_response( 200, array(), 'https://www.bit.ly/x', 'https://a.com/long', 1, 10 )->category );
+	}
+
+	public function test_short_link_hosts_can_be_extended(): void {
+		$this->assertFalse( Classifier::is_short_link( 'https://go.example/x' ) );
+		add_filter( 'lkeeper_short_link_hosts', static fn( $hosts ) => array_merge( $hosts, array( 'go.example' ) ) );
+		$this->assertTrue( Classifier::is_short_link( 'https://go.example/x' ) );
+		$this->assertSame( LinkStatus::REDIRECT, ( new Classifier() )->from_response( 200, array(), 'https://a.com/old', 'https://a.com/new', 1, 10 )->category, 'Ordinary redirects are still reported.' );
+	}
+
+	public function test_short_link_to_a_home_page_is_still_broken(): void {
+		$result = ( new Classifier() )->from_response( 200, array(), 'https://bit.ly/gone', 'https://a.com/', 1, 10 );
+		$this->assertSame( LinkStatus::BROKEN, $result->category );
+	}
+
 	public function test_https_www_and_slash_redirects_are_ok(): void {
 		$result = ( new Classifier() )->from_response( 200, array(), 'http://a.com/page', 'https://www.a.com/page/', 2, 10 );
 		$this->assertSame( LinkStatus::OK, $result->category );
