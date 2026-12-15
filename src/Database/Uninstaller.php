@@ -8,6 +8,7 @@
 namespace LinkKeeper\Database;
 
 use LinkKeeper\Audit\Auditor;
+use LinkKeeper\Checking\SelfOverload;
 use LinkKeeper\Notifications\WeeklyDigest;
 use LinkKeeper\Queue\Scheduler;
 use LinkKeeper\Settings\Options;
@@ -35,6 +36,7 @@ final class Uninstaller {
 			Scheduler::LAST_OPTION,
 			Auditor::ORPHANS_DIRTY,
 			WeeklyDigest::LAST_OPTION,
+			SelfOverload::OPTION,
 		);
 	}
 

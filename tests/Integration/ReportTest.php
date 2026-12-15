@@ -70,6 +70,24 @@ final class ReportTest extends TestCase {
 		$this->assertSame( array(), $this->urls( array( 'scope' => 'internal' ) ) );
 	}
 
+	public function test_language_filter(): void {
+		add_filter( 'lkeeper_language_provider', static fn() => 'polylang' );
+		register_taxonomy( 'language', array( 'post', 'page' ) );
+		$en = (int) self::factory()->term->create( array( 'taxonomy' => 'language', 'slug' => 'en', 'name' => 'English' ) );
+		$ua = (int) self::factory()->term->create( array( 'taxonomy' => 'language', 'slug' => 'ua', 'name' => 'Українська' ) );
+		wp_set_object_terms( $this->post, array( $en ), 'language' );
+		wp_set_object_terms( $this->page, array( $ua ), 'language' );
+
+		$this->assertSame( array( 'en' => 'English', 'ua' => 'Українська' ), \LinkKeeper\Support\Languages::options() );
+		$this->assertSame( array( 'https://gone.example/b' ), $this->urls( array( 'language' => 'ua' ) ) );
+		$this->assertSame( array( 'https://gone.example/a', 'https://img.example/i.jpg', 'https://ok.example/' ), $this->urls( array( 'language' => 'en' ) ) );
+		$this->assertCount( 4, $this->urls( array( 'language' => 'xx' ) ), 'An unknown language does not filter.' );
+
+		remove_all_filters( 'lkeeper_language_provider' );
+		unregister_taxonomy( 'language' );
+		$this->assertSame( array(), \LinkKeeper\Support\Languages::options(), 'Single-language sites get no filter.' );
+	}
+
 	public function test_paging_and_total(): void {
 		$result = ( new ReportQuery() )->find(
 			array(

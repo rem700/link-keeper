@@ -23,12 +23,12 @@ final class SettingsPage {
 	/**
 	 * Keys edited on this page that are checkboxes.
 	 */
-	private const CHECKBOXES = array( 'scan_comments', 'check_images', 'check_iframes', 'browser_user_agent', 'keep_data_on_uninstall', 'email_digest' );
+	private const CHECKBOXES = array( 'scan_comments', 'check_images', 'check_iframes', 'browser_user_agent', 'keep_data_on_uninstall', 'email_digest', 'gentle_mode' );
 
 	/**
 	 * Keys the form may change. Other keys (pause state, internal limits) are kept.
 	 */
-	private const FORM_KEYS = array( 'post_types', 'scan_comments', 'check_images', 'check_iframes', 'exclusions', 'failure_attempts', 'recheck_hours', 'interval_ok_days', 'request_timeout', 'check_batch_size', 'browser_user_agent', 'keep_data_on_uninstall', 'audit_checks', 'email_digest', 'email_to', 'email_day' );
+	private const FORM_KEYS = array( 'post_types', 'scan_comments', 'check_images', 'check_iframes', 'exclusions', 'failure_attempts', 'recheck_hours', 'interval_ok_days', 'request_timeout', 'check_batch_size', 'self_requests', 'gentle_mode', 'browser_user_agent', 'keep_data_on_uninstall', 'audit_checks', 'email_digest', 'email_to', 'email_day' );
 
 	/**
 	 * Plugin.
@@ -163,6 +163,21 @@ final class SettingsPage {
 		$this->number_row( 'interval_ok_days', __( 'Recheck working links every (days)', 'link-keeper' ), 1, 365, '', $o );
 		$this->number_row( 'request_timeout', __( 'Request timeout (seconds)', 'link-keeper' ), 3, 60, '', $o );
 		$this->number_row( 'check_batch_size', __( 'External links per run', 'link-keeper' ), 1, 100, __( 'A run starts every 5 minutes, more often while there is a backlog. Lower it on slow hosting.', 'link-keeper' ), $o );
+		$this->number_row( 'self_requests', __( 'Requests to your own site per run', 'link-keeper' ), 0, 10, __( 'Posts, uploads and home pages are checked without requests. Other internal links (archives and the like) need a request that builds a full page on your server.', 'link-keeper' ), $o );
+		$this->checkbox_row(
+			'gentle_mode',
+			__( 'Gentle mode', 'link-keeper' ),
+			__( 'Go easy on weak shared hosting', 'link-keeper' ),
+			$o,
+			sprintf(
+				/* translators: 1: posts, 2: external links, 3: seconds, 4: requests to the own site. */
+				__( 'At most %1$d posts, %2$d external links, %3$d seconds and %4$d request to your own site per run, and only one run every 5 minutes. Use it if your hosting reports exhausted resources.', 'link-keeper' ),
+				Options::GENTLE_INDEX_BATCH,
+				Options::GENTLE_CHECK_BATCH,
+				Options::GENTLE_TIME_BUDGET,
+				Options::GENTLE_SELF_REQUESTS
+			)
+		);
 		$this->checkbox_row( 'browser_user_agent', __( 'User-Agent', 'link-keeper' ), __( 'Identify as a regular browser for all requests (by default only failed links are retried this way)', 'link-keeper' ), $o );
 		echo '</table>';
 
@@ -214,15 +229,17 @@ final class SettingsPage {
 	 * @param string               $title Row title.
 	 * @param string               $label Checkbox label.
 	 * @param array<string, mixed> $o     Settings.
+	 * @param string               $help  Help text under the checkbox.
 	 */
-	private function checkbox_row( string $key, string $title, string $label, array $o ): void {
+	private function checkbox_row( string $key, string $title, string $label, array $o, string $help = '' ): void {
 		$field = Options::OPTION . '[' . $key . ']';
 		printf(
-			'<tr><th scope="row">%1$s</th><td><input type="hidden" name="%2$s" value="0" /><label><input type="checkbox" name="%2$s" value="1"%3$s /> %4$s</label></td></tr>',
+			'<tr><th scope="row">%1$s</th><td><input type="hidden" name="%2$s" value="0" /><label><input type="checkbox" name="%2$s" value="1"%3$s /> %4$s</label>%5$s</td></tr>',
 			esc_html( $title ),
 			esc_attr( $field ),
 			checked( ! empty( $o[ $key ] ), true, false ),
-			esc_html( $label )
+			esc_html( $label ),
+			'' === $help ? '' : '<p class="description">' . esc_html( $help ) . '</p>'
 		);
 	}
 

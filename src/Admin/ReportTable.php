@@ -12,6 +12,7 @@ use LinkKeeper\Fixing\LinkFixer;
 use LinkKeeper\Repository\InstanceRepository;
 use LinkKeeper\Repository\LinkRepository;
 use LinkKeeper\Repository\ReportQuery;
+use LinkKeeper\Support\Languages;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -106,6 +107,7 @@ final class ReportTable extends \WP_List_Table {
 			'element'     => in_array( $get( 'element' ), ReportQuery::ELEMENTS, true ) ? $get( 'element' ) : '',
 			'scope'       => in_array( $get( 'scope' ), array( 'internal', 'external' ), true ) ? $get( 'scope' ) : '',
 			'post_type'   => sanitize_key( $get( 'post_type' ) ),
+			'language'    => array_key_exists( $get( 'lang_filter' ), Languages::options() ) ? $get( 'lang_filter' ) : '',
 			'source_type' => $source_type,
 			'source_id'   => $source_id,
 			'search'      => $get( 's' ),
@@ -250,6 +252,16 @@ final class ReportTable extends \WP_List_Table {
 			printf( '<option value="%1$s"%2$s>%3$s</option>', esc_attr( $type->name ), selected( $this->filters['post_type'], $type->name, false ), esc_html( $type->labels->singular_name ) );
 		}
 		echo '</select>';
+
+		$languages = Languages::options();
+		if ( array() !== $languages ) {
+			echo '<label class="screen-reader-text" for="lkeeper-language">' . esc_html__( 'Language', 'link-keeper' ) . '</label>';
+			echo '<select name="lang_filter" id="lkeeper-language"><option value="">' . esc_html__( 'All languages', 'link-keeper' ) . '</option>';
+			foreach ( $languages as $code => $name ) {
+				printf( '<option value="%1$s"%2$s>%3$s</option>', esc_attr( $code ), selected( $this->filters['language'], $code, false ), esc_html( $name ) );
+			}
+			echo '</select>';
+		}
 
 		if ( $this->filters['source_id'] > 0 ) {
 			printf( '<input type="hidden" name="source" value="%s" />', esc_attr( $this->filters['source_type'] . ':' . $this->filters['source_id'] ) );

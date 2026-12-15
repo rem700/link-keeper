@@ -16,6 +16,30 @@ defined( 'ABSPATH' ) || exit;
  */
 final class Classifier {
 
+	public const SHORT_LINK_HOSTS = array(
+		'maps.app.goo.gl',
+		'goo.gl',
+		'g.co',
+		'bit.ly',
+		'tinyurl.com',
+		't.co',
+		'ow.ly',
+		'buff.ly',
+		'is.gd',
+		'cutt.ly',
+		'rebrand.ly',
+		'shorturl.at',
+		'lnkd.in',
+		'fb.me',
+		'ig.me',
+		'm.me',
+		'wa.me',
+		'youtu.be',
+		'amzn.to',
+		'spoti.fi',
+		'tiny.cc',
+	);
+
 	private const GONE = array( 404, 410 );
 
 	/**
@@ -40,7 +64,9 @@ final class Classifier {
 				// Typical for deleted pages: the site sends everything it no longer has to the home page.
 				return new CheckResult( LinkStatus::BROKEN, $code, 'redirect_to_home', $final, $hops, $ms );
 			}
-			$category = ( $hops > 0 && ! self::is_trivial_redirect( $original_url, $final_url ) ) ? LinkStatus::REDIRECT : LinkStatus::OK;
+			$category = ( $hops > 0 && ! self::is_trivial_redirect( $original_url, $final_url ) && ! self::is_short_link( $original_url ) )
+				? LinkStatus::REDIRECT
+				: LinkStatus::OK;
 			return new CheckResult( $category, $code, null, $final, $hops, $ms );
 		}
 
@@ -174,6 +200,25 @@ final class Classifier {
 			return rtrim( strtolower( $url ), '/' );
 		};
 		return $strip( $from ) === $strip( $to );
+	}
+
+	/**
+	 * Short links (maps.app.goo.gl, bit.ly, ...) always redirect: that is their job.
+	 * Replacing them with the final URL would put long, often personal addresses
+	 * into the content (for example Google Maps with authuser=1).
+	 *
+	 * @param string $url Original URL.
+	 */
+	public static function is_short_link( string $url ): bool {
+		$host = strtolower( (string) wp_parse_url( $url, PHP_URL_HOST ) );
+		$host = (string) preg_replace( '/^www\./', '', $host );
+		/**
+		 * Filters the hosts of link shorteners whose redirects are expected.
+		 *
+		 * @param string[] $hosts Hosts without "www.".
+		 */
+		$hosts = (array) apply_filters( 'lkeeper_short_link_hosts', self::SHORT_LINK_HOSTS );
+		return '' !== $host && in_array( $host, array_map( 'strtolower', array_map( 'strval', $hosts ) ), true );
 	}
 
 	/**
