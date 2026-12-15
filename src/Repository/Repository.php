@@ -13,7 +13,7 @@ use LinkKeeper\Support\Time;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Base class: the table name, IN() placeholders, time format and optional prepare().
+ * Base class: the table name, time format and optional prepare().
  * Queries keep using the global $wpdb so that the WordPress database sniffs still see them.
  */
 abstract class Repository {
@@ -30,15 +30,6 @@ abstract class Repository {
 		return Schema::table( static::TABLE );
 	}
 
-	/**
-	 * "%s, %s, %s" for an IN () list.
-	 *
-	 * @param array<int|string, mixed> $values Values the list will hold.
-	 * @param string                   $format Placeholder.
-	 */
-	protected static function placeholders( array $values, string $format = '%s' ): string {
-		return implode( ', ', array_fill( 0, count( $values ), $format ) );
-	}
 
 	/**
 	 * Positive, unique integer IDs.

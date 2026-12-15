@@ -75,7 +75,6 @@ final class ReportQuery extends Repository {
 	 */
 	public function find( array $args ): array {
 		global $wpdb;
-		$links     = Schema::table( Schema::LINKS );
 		$instances = Schema::table( Schema::INSTANCES );
 
 		$where  = array( '1=1' );
@@ -85,7 +84,7 @@ final class ReportQuery extends Repository {
 		$tab      = isset( $tabs[ $args['tab'] ?? '' ] ) ? (string) $args['tab'] : 'problems';
 		$statuses = $tabs[ $tab ];
 		if ( array() !== $statuses ) {
-			$where[] = 'l.status IN (' . self::placeholders( $statuses ) . ')';
+			$where[] = 'l.status IN (' . implode( ', ', array_fill( 0, count( $statuses ), '%s' ) ) . ')';
 			$params  = array_merge( $params, $statuses );
 		}
 
@@ -132,8 +131,8 @@ final class ReportQuery extends Repository {
 			$sub_params = array_merge( $sub_params, $language['params'] );
 		}
 		if ( array() !== $sub ) {
-			$where[] = "EXISTS ( SELECT 1 FROM {$instances} i {$join} WHERE i.link_id = l.id AND " . implode( ' AND ', $sub ) . ' )';
-			$params  = array_merge( $params, $sub_params );
+			$where[] = "EXISTS ( SELECT 1 FROM %i i {$join} WHERE i.link_id = l.id AND " . implode( ' AND ', $sub ) . ' )';
+			$params  = array_merge( $params, array( $instances ), $sub_params );
 		}
 
 		$orderby  = self::ORDERBY[ $args['orderby'] ?? '' ] ?? 'l.last_checked_at';
@@ -144,10 +143,11 @@ final class ReportQuery extends Repository {
 		$where_sql = implode( ' AND ', $where );
 
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared -- own tables; every value goes through prepare().
-		$total = (int) $wpdb->get_var( self::prepare( "SELECT COUNT(*) FROM {$links} l WHERE {$where_sql}", $params ) );
+		// phpcs:disable PluginCheck.Security.DirectDB.UnescapedDBParameter -- filter conditions are fixed SQL fragments chosen above; every value is a placeholder in $params.
+		$total = (int) $wpdb->get_var( self::prepare( "SELECT COUNT(*) FROM {$this->table()} l WHERE {$where_sql}", $params ) );
 		$items = $wpdb->get_results(
 			self::prepare(
-				"SELECT l.* FROM {$links} l WHERE {$where_sql} ORDER BY {$orderby} {$order}, l.id DESC LIMIT %d OFFSET %d",
+				"SELECT l.* FROM {$this->table()} l WHERE {$where_sql} ORDER BY {$orderby} {$order}, l.id DESC LIMIT %d OFFSET %d",
 				array_merge( $params, array( $per_page, ( $paged - 1 ) * $per_page ) )
 			),
 			ARRAY_A

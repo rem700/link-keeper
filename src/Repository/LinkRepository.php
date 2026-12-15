@@ -99,7 +99,7 @@ final class LinkRepository extends Repository {
 		if ( array() === $hashes ) {
 			return array();
 		}
-		$in = self::placeholders( $hashes );
+		$in = implode( ', ', array_fill( 0, count( $hashes ), '%s' ) );
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- own table, placeholders built from count.
 		$rows = $wpdb->get_results(
 			$wpdb->prepare( "SELECT id, url_hash FROM {$this->table()} WHERE url_hash IN ({$in})", $hashes ),
@@ -136,7 +136,7 @@ final class LinkRepository extends Repository {
 		$instances = Schema::table( Schema::INSTANCES );
 		self::forget_counts();
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own tables.
-		return (int) $wpdb->query( "DELETE FROM {$this->table()} WHERE NOT EXISTS (SELECT 1 FROM {$instances} i WHERE i.link_id = {$this->table()}.id)" );
+		return (int) $wpdb->query( $wpdb->prepare( "DELETE FROM {$this->table()} WHERE NOT EXISTS (SELECT 1 FROM %i i WHERE i.link_id = {$this->table()}.id)", $instances ) );
 	}
 
 	/**
@@ -152,10 +152,10 @@ final class LinkRepository extends Repository {
 			return 0;
 		}
 		$instances = Schema::table( Schema::INSTANCES );
-		$in        = self::placeholders( $ids, '%d' );
+		$in        = implode( ', ', array_fill( 0, count( $ids ), '%d' ) );
 		self::forget_counts();
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- own tables, placeholders built from count.
-		return (int) $wpdb->query( $wpdb->prepare( "DELETE FROM {$this->table()} WHERE id IN ({$in}) AND NOT EXISTS (SELECT 1 FROM {$instances} i WHERE i.link_id = {$this->table()}.id)", $ids ) );
+		return (int) $wpdb->query( $wpdb->prepare( "DELETE FROM {$this->table()} WHERE id IN ({$in}) AND NOT EXISTS (SELECT 1 FROM %i i WHERE i.link_id = {$this->table()}.id)", array_merge( $ids, array( $instances ) ) ) );
 	}
 
 	/**
@@ -185,7 +185,7 @@ final class LinkRepository extends Repository {
 		}
 		$time         = self::time( $now );
 		$instances    = Schema::table( Schema::INSTANCES );
-		$placeholders = self::placeholders( $elements );
+		$placeholders = implode( ', ', array_fill( 0, count( $elements ), '%s' ) );
 		$internal_sql = null === $internal ? '' : ( $internal ? 'AND l.is_internal = 1' : 'AND l.is_internal = 0' );
 
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- own tables, placeholders built above.
@@ -197,10 +197,10 @@ final class LinkRepository extends Repository {
 				AND l.next_check_at <= %s
 				{$internal_sql}
 				AND ( l.claimed_until IS NULL OR l.claimed_until < %s )
-				AND EXISTS ( SELECT 1 FROM {$instances} i WHERE i.link_id = l.id AND i.element IN ({$placeholders}) )
+				AND EXISTS ( SELECT 1 FROM %i i WHERE i.link_id = l.id AND i.element IN ({$placeholders}) )
 				ORDER BY l.next_check_at ASC, l.id ASC
 				LIMIT %d",
-				array_merge( array( LinkStatus::IGNORED, $time, $time ), $elements, array( $limit ) )
+				array_merge( array( LinkStatus::IGNORED, $time, $time, $instances ), $elements, array( $limit ) )
 			),
 			ARRAY_A
 		);
@@ -229,7 +229,7 @@ final class LinkRepository extends Repository {
 		$hosts = Schema::table( Schema::HOSTS );
 		$time  = self::time( $now );
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own tables.
-		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$this->table()} l INNER JOIN {$hosts} h ON h.host = l.host WHERE l.status <> %s AND l.next_check_at <= %s AND h.next_allowed_at > %s", LinkStatus::IGNORED, $time, $time ) );
+		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$this->table()} l INNER JOIN %i h ON h.host = l.host WHERE l.status <> %s AND l.next_check_at <= %s AND h.next_allowed_at > %s", $hosts, LinkStatus::IGNORED, $time, $time ) );
 	}
 
 	/**
@@ -306,7 +306,7 @@ final class LinkRepository extends Repository {
 		if ( array() === $ids ) {
 			return array();
 		}
-		$in = self::placeholders( $ids, '%d' );
+		$in = implode( ', ', array_fill( 0, count( $ids ), '%d' ) );
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- own table, placeholders built from count.
 		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$this->table()} WHERE id IN ({$in})", $ids ), ARRAY_A );
 		// phpcs:enable
@@ -433,14 +433,16 @@ final class LinkRepository extends Repository {
 		if ( array() === $ids ) {
 			return 0;
 		}
-		$placeholders = self::placeholders( $ids, '%d' );
+		$placeholders = implode( ', ', array_fill( 0, count( $ids ), '%d' ) );
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare,WordPress.DB.PreparedSQL.NotPrepared -- own table; SET and extra are fixed strings from this class, $sql comes from prepare().
-		$sql = $wpdb->prepare(
-			"UPDATE {$this->table()} SET {$set}, updated_at = %s WHERE id IN ({$placeholders}) AND {$extra}",
-			array_merge( $values, array( self::time() ), $ids )
-		);
 		self::forget_counts();
-		return (int) $wpdb->query( $sql );
+		// phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter -- $set and $extra are fixed SQL fragments from the three callers in this class; every value is a placeholder.
+		return (int) $wpdb->query(
+			$wpdb->prepare(
+				"UPDATE {$this->table()} SET {$set}, updated_at = %s WHERE id IN ({$placeholders}) AND {$extra}",
+				array_merge( $values, array( self::time() ), $ids )
+			)
+		);
 		// phpcs:enable
 	}
 
@@ -457,21 +459,22 @@ final class LinkRepository extends Repository {
 			return array();
 		}
 		$instances = Schema::table( Schema::INSTANCES );
-		$type_in   = self::placeholders( $post_types );
+		$type_in   = implode( ', ', array_fill( 0, count( $post_types ), '%s' ) );
 		$skip      = self::ids( $skip );
-		$skip_sql  = array() === $skip ? '' : ' AND p.ID NOT IN (' . implode( ',', $skip ) . ')';
+		$skip[]    = 0; // No post has ID 0: keeps the NOT IN list valid when nothing is skipped.
 
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- own tables; values prepared, IDs are integers.
 		$ids = $wpdb->get_col(
 			$wpdb->prepare(
 				"SELECT p.ID FROM {$wpdb->posts} p
-				WHERE p.post_status = 'publish' AND p.post_type IN ({$type_in}){$skip_sql}
+				WHERE p.post_status = 'publish' AND p.post_type IN ({$type_in})
+				AND p.ID NOT IN (" . implode( ', ', array_fill( 0, count( $skip ), '%d' ) ) . ")
 				AND NOT EXISTS (
 					SELECT 1 FROM {$this->table()} l
-					INNER JOIN {$instances} i ON i.link_id = l.id
+					INNER JOIN %i i ON i.link_id = l.id
 					WHERE l.target_post_id = p.ID AND i.element = 'a' AND i.source_type = 'post' AND i.source_id <> p.ID
 				)",
-				$post_types
+				array_merge( $post_types, $skip, array( $instances ) )
 			)
 		);
 		// phpcs:enable
@@ -488,8 +491,11 @@ final class LinkRepository extends Repository {
 		$instances = Schema::table( Schema::INSTANCES );
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own tables, no input.
 		$rows = $wpdb->get_results(
-			"SELECT DISTINCT l.url, l.final_url, i.source_id FROM {$this->table()} l INNER JOIN {$instances} i ON i.link_id = l.id
-			WHERE l.is_internal = 1 AND l.target_post_id IS NULL AND i.element = 'a' AND i.source_type = 'post'",
+			$wpdb->prepare(
+				"SELECT DISTINCT l.url, l.final_url, i.source_id FROM {$this->table()} l INNER JOIN %i i ON i.link_id = l.id
+				WHERE l.is_internal = 1 AND l.target_post_id IS NULL AND i.element = 'a' AND i.source_type = 'post'",
+				$instances
+			),
 			ARRAY_A
 		);
 		// phpcs:enable
@@ -518,9 +524,10 @@ final class LinkRepository extends Repository {
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own tables.
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
-				"SELECT l.url, ( SELECT i.source_id FROM {$instances} i WHERE i.link_id = l.id AND i.source_type = 'post' LIMIT 1 ) AS post_id
+				"SELECT l.url, ( SELECT i.source_id FROM %i i WHERE i.link_id = l.id AND i.source_type = 'post' LIMIT 1 ) AS post_id
 				FROM {$this->table()} l WHERE l.status = %s AND ( l.first_failed_at IS NULL OR l.first_failed_at >= %s )
 				ORDER BY l.first_failed_at DESC LIMIT %d",
+				$instances,
 				LinkStatus::BROKEN,
 				self::time( $since ),
 				$limit
