@@ -8,6 +8,7 @@
 namespace LinkKeeper\Admin;
 
 use LinkKeeper\Checking\LinkStatus;
+use LinkKeeper\Checking\SelfOverload;
 use LinkKeeper\Plugin;
 use LinkKeeper\Queue\Scheduler;
 
@@ -53,8 +54,9 @@ final class StatusPage {
 		switch ( $op ) {
 			case 'run':
 				$result = $this->plugin->scheduler->tick();
+				$busy   = SelfOverload::until() > 0 ? 'overloaded' : 'busy';
 				$args   = null === $result
-					? array( 'lkeeper_msg' => 'busy' )
+					? array( 'lkeeper_msg' => $busy )
 					: array(
 						'lkeeper_msg' => 'ran',
 						'lkeeper_n'   => $result['indexed'],
@@ -97,6 +99,7 @@ final class StatusPage {
 				break;
 			case 'resume':
 				$this->plugin->options->update( array( 'paused' => false ) );
+				SelfOverload::clear();
 				Scheduler::ensure_scheduled();
 				$args = array( 'lkeeper_msg' => 'resumed' );
 				break;
@@ -133,6 +136,17 @@ final class StatusPage {
 		}
 		if ( $paused ) {
 			echo '<div class="notice notice-warning inline"><p>' . esc_html__( 'Scanning is paused. Nothing is indexed or checked in the background.', 'link-keeper' ) . '</p></div>';
+		}
+		$overload = SelfOverload::until();
+		if ( $overload > 0 ) {
+			echo '<div class="notice notice-warning inline"><p>' . esc_html(
+				sprintf(
+					/* translators: %s: local time. */
+					__( 'Your site answered slowly or with an overload error (503, 508 or 429), so scanning waits until %s to spare the server. If this happens often, turn on gentle mode in the settings.', 'link-keeper' ),
+					wp_date( (string) get_option( 'time_format' ), $overload )
+				)
+			) . '</p></div>';
+			$paused = true; // Offers "Resume" to lift the wait early.
 		}
 
 		echo '<table class="widefat striped lkeeper-status-table"><tbody>';

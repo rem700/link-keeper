@@ -241,6 +241,10 @@ final class Admin {
 				/* translators: 1: number of posts indexed, 2: number of links checked. */
 				$text = sprintf( __( 'Run finished: %1$d posts indexed, %2$d links checked.', 'link-keeper' ), $n, $m );
 				break;
+			case 'overloaded':
+				$type = 'warning';
+				$text = __( 'Your site seems overloaded, so scanning waits for a while. See the note below.', 'link-keeper' );
+				break;
 			case 'busy':
 				$type = 'warning';
 				$text = __( 'A background run is in progress or scanning is paused. Try again in a minute.', 'link-keeper' );

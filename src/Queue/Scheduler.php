@@ -9,6 +9,7 @@ namespace LinkKeeper\Queue;
 
 use LinkKeeper\Audit\Auditor;
 use LinkKeeper\Checking\LinkChecker;
+use LinkKeeper\Checking\SelfOverload;
 use LinkKeeper\Database\Migrator;
 use LinkKeeper\Extraction\Indexer;
 use LinkKeeper\Notifications\WeeklyDigest;
@@ -142,7 +143,7 @@ final class Scheduler {
 	 * Seconds this tick may work.
 	 */
 	public function time_budget(): float {
-		$budget = (float) $this->options->get( 'time_budget' );
+		$budget = (float) $this->options->time_budget();
 		$max    = (int) ini_get( 'max_execution_time' );
 		if ( $max > 0 ) {
 			$budget = min( $budget, $max / 2 );
@@ -167,7 +168,7 @@ final class Scheduler {
 			return null;
 		}
 
-		if ( $this->options->get( 'paused' ) ) {
+		if ( $this->options->get( 'paused' ) || SelfOverload::until() > 0 ) {
 			return null;
 		}
 
@@ -179,10 +180,10 @@ final class Scheduler {
 
 		try {
 			$deadline = microtime( true ) + $budget;
-			$indexed  = $this->indexer->process_batch( (int) $this->options->get( 'index_batch_size' ), $deadline );
+			$indexed  = $this->indexer->process_batch( $this->options->index_batch_size(), $deadline );
 			$checked  = 0;
 			if ( microtime( true ) < $deadline ) {
-				$checked = $this->checker->process_batch( (int) $this->options->get( 'check_batch_size' ), $deadline );
+				$checked = $this->checker->process_batch( $this->options->check_batch_size(), $deadline );
 			}
 			if ( null !== $this->auditor && microtime( true ) < $deadline ) {
 				$this->auditor->maybe_refresh_orphans();
@@ -218,9 +219,12 @@ final class Scheduler {
 	}
 
 	/**
-	 * Schedules one extra tick in a minute while there is a backlog.
+	 * Schedules one extra tick in a minute while there is a backlog (not in gentle mode).
 	 */
 	private function schedule_more_if_needed(): void {
+		if ( $this->options->gentle() || SelfOverload::until() > 0 ) {
+			return; // Gentle mode keeps to one run every 5 minutes.
+		}
 		if ( false === wp_next_scheduled( self::HOOK_MORE ) && $this->has_backlog() ) {
 			wp_schedule_single_event( time() + MINUTE_IN_SECONDS, self::HOOK_MORE );
 		}

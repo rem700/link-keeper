@@ -68,6 +68,20 @@ final class LinkChecker {
 	private int $http_done = 0;
 
 	/**
+	 * HTTP checks of the own site in this batch.
+	 *
+	 * @var int
+	 */
+	private int $self_done = 0;
+
+	/**
+	 * Max HTTP checks of the own site per batch.
+	 *
+	 * @var int
+	 */
+	private int $self_limit = 0;
+
+	/**
 	 * Local checks in this batch.
 	 *
 	 * @var int
@@ -198,6 +212,8 @@ final class LinkChecker {
 		$this->host_next  = array();
 		$this->host_state = array();
 		$this->http_done  = 0;
+		$this->self_done  = 0;
+		$this->self_limit = $this->options->self_requests();
 		$this->local_done = 0;
 		$this->stopped    = false;
 	}
@@ -328,6 +344,12 @@ final class LinkChecker {
 			return true; // Keep going: later internal links may still resolve locally.
 		}
 
+		// Each request to the own site renders a full page there: few per batch.
+		if ( $internal && $this->self_done >= $this->self_limit ) {
+			$this->links->release( $id );
+			return true;
+		}
+
 		$allowed = max( $this->host_next[ $host ] ?? 0.0, (float) $this->host_state( $host )['next_allowed'] );
 		$wait    = $allowed - microtime( true );
 		if ( $wait > 0 ) {
@@ -339,9 +361,21 @@ final class LinkChecker {
 		}
 
 		$result = $this->http->check( $url, $internal, false, $deadline );
+		if ( $internal ) {
+			++$this->self_done;
+			if ( ! $result->is_deferred() && SelfOverload::is_overload( $result ) ) {
+				// The own server is struggling: not the link's fault. Leave it as it was and stop.
+				$this->links->release( $id );
+				SelfOverload::trip();
+				$this->stopped = true;
+				return false;
+			}
+		}
 		if ( ! $result->is_deferred() ) {
 			$this->remember_host( $host, $result );
-			$result = $this->confirm_as_browser( $row, $url, $internal, $result, $deadline );
+			if ( ! $internal ) { // The own site answers bots and browsers alike; a repeat would render the page again.
+				$result = $this->confirm_as_browser( $row, $url, $internal, $result, $deadline );
+			}
 		}
 
 		if ( $result->is_deferred() ) {

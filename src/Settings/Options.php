@@ -16,6 +16,12 @@ final class Options {
 
 	public const OPTION = 'lkeeper_settings';
 
+	// Gentle mode caps (weak shared hosting with CPU or process limits).
+	public const GENTLE_INDEX_BATCH   = 5;
+	public const GENTLE_CHECK_BATCH   = 3;
+	public const GENTLE_TIME_BUDGET   = 8;
+	public const GENTLE_SELF_REQUESTS = 1;
+
 	/**
 	 * Default values. Stage 1 uses only part of them; the rest is reserved for later stages.
 	 *
@@ -32,6 +38,8 @@ final class Options {
 			'check_batch_size'       => 10,
 			'time_budget'            => 20,
 			'request_pause'          => 1,
+			'self_requests'          => 2,
+			'gentle_mode'            => false,
 			'request_timeout'        => 10,
 			'recheck_hours'          => 24,
 			'failure_attempts'       => 2,
@@ -109,6 +117,46 @@ final class Options {
 	}
 
 	/**
+	 * Whether gentle mode (for weak shared hosting) is on.
+	 */
+	public function gentle(): bool {
+		return (bool) $this->get( 'gentle_mode' );
+	}
+
+	/**
+	 * Posts indexed per run.
+	 */
+	public function index_batch_size(): int {
+		$size = max( 1, (int) $this->get( 'index_batch_size' ) );
+		return $this->gentle() ? min( self::GENTLE_INDEX_BATCH, $size ) : $size;
+	}
+
+	/**
+	 * External links checked per run.
+	 */
+	public function check_batch_size(): int {
+		$size = max( 1, (int) $this->get( 'check_batch_size' ) );
+		return $this->gentle() ? min( self::GENTLE_CHECK_BATCH, $size ) : $size;
+	}
+
+	/**
+	 * Seconds one run may work.
+	 */
+	public function time_budget(): int {
+		$budget = max( 1, (int) $this->get( 'time_budget' ) );
+		return $this->gentle() ? min( self::GENTLE_TIME_BUDGET, $budget ) : $budget;
+	}
+
+	/**
+	 * HTTP requests to the own site per run. Each one renders a full page on the
+	 * own server, so they are capped separately from external checks.
+	 */
+	public function self_requests(): int {
+		$limit = max( 0, (int) $this->get( 'self_requests' ) );
+		return $this->gentle() ? min( self::GENTLE_SELF_REQUESTS, $limit ) : $limit;
+	}
+
+	/**
 	 * Updates settings after sanitizing them.
 	 *
 	 * @param array<string, mixed> $values New values (partial is fine).
@@ -148,6 +196,7 @@ final class Options {
 		$clean['check_batch_size']     = min( 100, max( 1, $clean['check_batch_size'] ) );
 		$clean['time_budget']          = min( 120, max( 5, $clean['time_budget'] ) );
 		$clean['request_timeout']      = min( 60, max( 3, $clean['request_timeout'] ) );
+		$clean['self_requests']        = min( 10, $clean['self_requests'] );
 		$clean['failure_attempts']     = min( 5, max( 2, $clean['failure_attempts'] ) );
 		$clean['recheck_hours']        = min( 168, max( 1, $clean['recheck_hours'] ) );
 		$clean['interval_ok_days']     = min( 365, max( 1, $clean['interval_ok_days'] ) );
